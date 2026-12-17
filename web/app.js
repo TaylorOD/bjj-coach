@@ -44,12 +44,35 @@ function div(cls, text) {
   return d;
 }
 
+// mp4 plays straight from the file so you can scrub anywhere. mkv and ts come repackaged from `start`
+const DIRECT = ['mp4', 'm4v', 'webm'];
+
+function play(hit, at) {
+  const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
+  const direct = DIRECT.includes(hit.type);
+  const q = new URLSearchParams({t: token});
+  if (!direct) q.set('start', from);
+  $('#playing').textContent = `${hit.course} / ${hit.video} at ${stamp(Math.round(from))}`;
+  $('#playErr').textContent = '';
+  v.src = API + '/api/video/' + hit.video_id + '?' + q;
+  v.onloadedmetadata = () => { if (direct) v.currentTime = from; v.play().catch(() => {}); };
+  v.onerror = () => $('#playErr').textContent = 'this video wont play here, is the library mounted?';
+  $('#player').hidden = false;
+}
+
+function closePlayer() {
+  const v = $('#vid');
+  v.pause(); v.removeAttribute('src'); v.load();
+  $('#player').hidden = true;
+}
+
 async function context(hit, box, words) {
   if (box.innerHTML) { box.innerHTML = ''; box.hidden = true; return; }
   const rows = await (await api('/api/context/' + hit.id)).json();
   box.hidden = false;
   box.innerHTML = rows.map(r =>
-    `<p class="${r.here ? 'here' : ''}"><a>${stamp(r.start)}</a><span>${highlight(r.text, words)}</span></p>`).join('');
+    `<p class="${r.here ? 'here' : ''}"><a data-at="${r.start}">${stamp(r.start)}</a><span>${highlight(r.text, words)}</span></p>`).join('');
+  box.querySelectorAll('a').forEach(a => a.onclick = () => play(hit, +a.dataset.at + 3));
 }
 
 function clipCards(hits, words, numbered) {
@@ -61,8 +84,9 @@ function clipCards(hits, words, numbered) {
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
-      <div class="actions"><button class="more">More context</button></div>
+      <div class="actions"><button class="play">Play</button><button class="more">More context</button></div>
       <div class="ctx" hidden></div>`;
+    d.querySelector('.play').onclick = () => play(h);
     d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
     box.append(d);
   });
@@ -148,6 +172,7 @@ async function ask(q) {
     const card = clips.cards.querySelector(`[data-n="${c.dataset.n}"]`);
     $('#log').scrollTop += card.getBoundingClientRect().top - $('#log').getBoundingClientRect().top - 16;
     card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1500);
+    play(hits[c.dataset.n - 1]);
   };
   if (!failed && text) history.push({role: 'user', content: q}, {role: 'assistant', content: text.trim()});
 }
@@ -175,6 +200,10 @@ $('#newChat').onclick = () => {
   $('#inner').innerHTML = '<div class="hello"><b>New chat.</b><br>Ask your coach anything.</div>';
   $('#q').focus();
 };
+
+$('#closePlayer').onclick = closePlayer;
+$('#player').onclick = e => { if (e.target.id === 'player') closePlayer(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#player').hidden) closePlayer(); });
 
 function showLogin() {
   $('#login').hidden = false;

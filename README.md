@@ -54,3 +54,7 @@ python -m app.auth
 ```
 
 Put the result in `BJJ_PASSWORD_HASH`, and a long random `BJJ_SECRET` to sign logins. Logging in gives a token that lasts 30 days. Wrong guesses are limited to 5 per address every 15 minutes and 30 an hour overall. The server wont start with no password unless you set `BJJ_NO_LOGIN=1`, which is only for trying it on your own PC.
+
+## Watching the clips
+
+Every clip has a Play button, and clicking a number in an answer plays that clip too. It opens the video a few seconds before the spot. The server streams the file straight from the NAS so you can scrub around in mp4s. Most of the library is mp4, but for the mkv and ts files ffmpeg repackages them to mp4 on the fly without re-encoding, starting at the clip. Set `BJJ_VIDEOS` to wherever the videos are.
