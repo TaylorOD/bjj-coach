@@ -52,20 +52,27 @@ const DIRECT = ['mp4', 'm4v', 'webm'];
 // a plan playing through, so each clip moves on to the next when it ends
 let queue = null;
 
-function play(hit, at, inQueue) {
-  if (!inQueue) queue = null;
-  const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
+// points a video element at a clip. mp4 seeks in the file, other kinds come repackaged from `from`
+function loadClip(v, hit, at, autoplay = true) {
+  const from = Math.max(0, (at ?? hit.start) - 3);
   const direct = DIRECT.includes(hit.type);
   const q = new URLSearchParams({t: token});
   if (!direct) q.set('start', from);
   v.dataset.offset = direct ? 0 : from;  // repackaged video starts its clock at `from`
+  v.src = API + '/api/video/' + hit.video_id + '?' + q;
+  v.onloadedmetadata = () => { if (direct) v.currentTime = from; if (autoplay) v.play().catch(() => {}); };
+  return from;
+}
+
+function play(hit, at, inQueue) {
+  if (!inQueue) queue = null;
+  const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
   $('#playing').textContent = (queue ? `${queue.i + 1} of ${queue.steps.length}: ${hit.title} / ` : '') +
     `${hit.course} / ${hit.video} at ${stamp(Math.round(from))}`;
   $('#prevStep').hidden = $('#nextStep').hidden = !queue;
   if (queue) { $('#prevStep').disabled = queue.i === 0; $('#nextStep').disabled = queue.i === queue.steps.length - 1; }
   $('#playErr').textContent = '';
-  v.src = API + '/api/video/' + hit.video_id + '?' + q;
-  v.onloadedmetadata = () => { if (direct) v.currentTime = from; v.play().catch(() => {}); };
+  loadClip(v, hit, at);
   v.onerror = () => $('#playErr').textContent = 'this video wont play here, is the library mounted?';
   $('#player').hidden = false;
 }
@@ -248,6 +255,64 @@ async function showToday() {
   saveControls(d, c);
   box.append(d);
 }
+
+// two instructors on one topic, each with their own player, to watch how they do it differently
+async function showCompare() {
+  const people = await (await api('/api/people')).json();
+  const bot = add(div('bot'));
+  const opts = sel => people.map(p => `<option${p.name === sel ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const f = document.createElement('form');
+  f.className = 'compareForm';
+  f.innerHTML = `<input name="topic" placeholder="a topic, like: knee cut pass" required>
+    <select name="a">${opts(people[0]?.name)}</select><span class="note">vs</span><select name="b">${opts(people[1]?.name)}</select>
+    <button class="primary">Compare</button>`;
+  f.topic.value = $('#q').value.trim();
+  const out = div('compare');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    out.innerHTML = '<div class="note">looking...</div>';
+    const q = {topic: f.topic.value.trim(), a: f.a.value, b: f.b.value};
+    const r = await (await api('/api/compare?' + new URLSearchParams(q))).json();
+    out.innerHTML = '';
+    for (const name of [q.a, q.b]) out.append(side(name, r[name] || [], wordsOf(q.topic)));
+  };
+  bot.append(f, out);
+  bot.scrollIntoView({block: 'start'});
+  if (f.topic.value) f.requestSubmit(); else f.topic.focus();
+}
+
+function side(name, hits, words) {
+  const d = div('side');
+  d.append(Object.assign(document.createElement('b'), {textContent: name}));
+  if (!hits.length) { d.append(div('note', 'nothing from them on this')); return d; }
+  const v = document.createElement('video');
+  v.controls = true; v.playsInline = true; v.preload = 'metadata';
+  const err = div('err');
+  v.onerror = () => err.textContent = 'this video wont play here';
+  // one side at a time, so the two dont talk over each other
+  v.onplay = () => document.querySelectorAll('.side video').forEach(o => o !== v && o.pause());
+  d.append(v, err);
+  const list = div('sideList');
+  hits.forEach((h, i) => {
+    const row = div('sideClip' + (i ? '' : ' on'));
+    row.innerHTML = `<div class="note">${esc(h.course)}, ${stamp(h.start)}</div><div>${highlight(h.text.slice(0, 180), words)}...</div>`;
+    row.onclick = () => {
+      list.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+      row.classList.add('on'); err.textContent = '';
+      v.poster = thumbUrl(h);
+      loadClip(v, h);
+    };
+    list.append(row);
+  });
+  d.append(list);
+  v.poster = thumbUrl(hits[0]);
+  loadClip(v, hits[0], undefined, false);
+  return d;
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
+});
 
 const HOME = $('#inner').innerHTML;
 

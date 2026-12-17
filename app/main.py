@@ -191,6 +191,20 @@ def daily_clip():
     return daily(state["tags"], state["store"], index())
 
 
+@app.get("/api/people", dependencies=[Depends(logged_in)])
+def people():
+    """Instructors and how many videos each has, most first."""
+    out = [{"name": n, "videos": len(index().videos_matching(n))} for n in index().people[0]]
+    return sorted(out, key=lambda p: (-p["videos"], p["name"]))
+
+
+@app.get("/api/compare", dependencies=[Depends(logged_in)])
+def compare(topic: str = Query(..., min_length=1, max_length=300),
+            a: str = Query(..., min_length=1, max_length=100), b: str = Query(..., min_length=1, max_length=100)):
+    """The best clips on one topic from each of two instructors, to watch side by side."""
+    return {name: index().search(topic, name, n=6) for name in (a, b)}
+
+
 class Save(BaseModel):
     clip_id: int
     note: str = Field(default="", max_length=2000)
