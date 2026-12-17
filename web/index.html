@@ -36,6 +36,13 @@
     <button id="searchBtn" type="button">Search</button>
   </form>
 </div></footer>
+<div id="player" hidden>
+  <div class="sheet">
+    <div class="bar"><span id="playing"></span><button id="closePlayer" title="Close">Close</button></div>
+    <video id="vid" controls playsinline preload="metadata"></video>
+    <div id="playErr" class="err"></div>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

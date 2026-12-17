@@ -57,3 +57,12 @@ footer form { display:flex; gap:8px; align-items:flex-end }
 #login p { color:var(--soft); margin:0 }
 #login .err { min-height:1.5em; font-size:14px }
 #login[hidden] { display:none }
+#player { position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex; align-items:center; justify-content:center; z-index:5; padding:16px }
+#player[hidden] { display:none }
+#player .sheet { width:100%; max-width:960px; background:var(--card); border-radius:12px; overflow:hidden }
+#player .bar { display:flex; align-items:center; gap:10px; padding:10px 12px; font-size:14px }
+#player .bar span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#player video { width:100%; max-height:75vh; background:#000; display:block }
+#player .err:empty { display:none }
+#player .err { padding:8px 12px; font-size:14px }
+@media (max-width:600px) { #player { padding:0 } #player .sheet { border-radius:0 } }

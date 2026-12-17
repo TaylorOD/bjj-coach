@@ -1,11 +1,14 @@
 """The BJJ Coach API and page."""
+import asyncio
 import json
 import secrets
+import shutil
+import subprocess
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -94,6 +97,48 @@ def context(clip_id: int):
         return index().context(clip_id)
     except KeyError:
         raise HTTPException(404, "no clip with that id")
+
+
+# browsers play these straight from the file. anything else gets repackaged as mp4 on the way out
+DIRECT = {".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm"}
+
+
+def video_path(video_id: int):
+    rel = index().videos.get(video_id, [None])[0]
+    if rel is None:
+        raise HTTPException(404, "no video with that id")
+    root = config.VIDEO_ROOT.resolve()
+    path = (root / rel).resolve()
+    if root not in path.parents or not path.is_file():
+        raise HTTPException(404, "cant find that video, is the library mounted?")
+    return path
+
+
+@app.get("/api/video/{video_id}", dependencies=[Depends(logged_in)])
+def video(video_id: int, start: float = Query(0, ge=0, le=36000)):
+    """The video file, with range requests so the player can jump around.
+    Others like mkv are repackaged by ffmpeg without re-encoding, starting at `start`."""
+    path = video_path(video_id)
+    kind = DIRECT.get(path.suffix.lower())
+    if kind:
+        return FileResponse(path, media_type=kind, headers={"Cache-Control": "private, max-age=3600"})
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise HTTPException(415, "this video needs ffmpeg to play in a browser")
+    proc = subprocess.Popen(
+        [ffmpeg, "-v", "error", "-ss", str(start), "-i", str(path), "-map", "0:v:0", "-map", "0:a:0?",
+         "-c", "copy", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    async def chunks():
+        # async so that when the player closes, the cancel lands here and ffmpeg gets stopped
+        try:
+            while data := await asyncio.to_thread(proc.stdout.read, 256 * 1024):
+                yield data
+        finally:
+            proc.kill()
+
+    return StreamingResponse(chunks(), media_type="video/mp4", headers={"X-Starts-At": str(start)})
 
 
 class Message(BaseModel):

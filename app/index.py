@@ -153,7 +153,8 @@ class Index:
         rel, _, length, damaged = self.videos[vid]
         parts = rel.split("/")
         return {"id": cid, "video_id": vid, "course": " / ".join(parts[:-1]) or parts[0],
-                "video": VIDEO_EXT.sub("", parts[-1]), "start": start, "end": end,
+                "video": VIDEO_EXT.sub("", parts[-1]), "type": Path(parts[-1]).suffix.lower().lstrip("."),
+                "start": start, "end": end,
                 "length": length, "text": text, "damaged": bool(damaged)}
 
     def clip(self, cid):
