@@ -51,3 +51,9 @@ footer form { display:flex; gap:8px; align-items:flex-end }
   #only { width:100%; order:3 }
   .me { max-width:92% }
 }
+#login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:10; padding:20px }
+#login form { width:100%; max-width:360px; display:flex; flex-direction:column; gap:12px }
+#login h1 { font-size:24px }
+#login p { color:var(--soft); margin:0 }
+#login .err { min-height:1.5em; font-size:14px }
+#login[hidden] { display:none }
