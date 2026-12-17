@@ -1,43 +1,21 @@
 # TrueNAS custom app: Apps > Discover Apps > Custom App > Install via YAML, then paste this.
 # Before you start it:
-#   /mnt/tank/media/bjj-coach/data   transcripts/ and search-index/ copied from my PC (M:\bjj-coach\data)
-#   /mnt/tank/apps/bjj-coach/tailscale    empty, Tailscale keeps its login here
+#   /mnt/tank/media/bjj-coach/data        transcripts/ and search-index/ copied from my PC (M:\bjj-coach\data)
 #   /mnt/tank/apps/bjj-coach/secrets.env  see deploy/secrets.example.env
+#
+# It only listens on the NAS itself. The Tailscale app already on the NAS puts it on the internet
+# with Funnel. Run this once in that app's shell:
+#   tailscale funnel --bg 8766
 
 services:
-  tailscale:
-    image: tailscale/tailscale:stable
-    hostname: bjj-coach
-    env_file: /mnt/tank/apps/bjj-coach/secrets.env
-    environment:
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "true"
-      TS_SERVE_CONFIG: /config/serve.json
-    volumes:
-      - /mnt/tank/apps/bjj-coach/tailscale:/var/lib/tailscale
-    configs:
-      - source: serve
-        target: /config/serve.json
-    restart: unless-stopped
-
   coach:
     image: ghcr.io/taylorod/bjj_coach:latest
-    # shares the Tailscale container's network, so the only way in is through the funnel
-    network_mode: service:tailscale
-    depends_on: [tailscale]
+    ports:
+      # 127.0.0.1 so nothing on the LAN can reach it directly, only the funnel
+      - 127.0.0.1:8766:8000
     env_file: /mnt/tank/apps/bjj-coach/secrets.env
     volumes:
       - /mnt/tank/media/bjj-coach/data:/data:ro
       - /mnt/tank/media/bjj:/videos:ro
     mem_limit: 4g
     restart: unless-stopped
-
-configs:
-  serve:
-    # Tailscale Funnel: https://bjj-coach.<tailnet>.ts.net goes to the app on port 8000
-    content: |
-      {
-        "TCP": {"443": {"HTTPS": true}},
-        "Web": {"$${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8000"}}}},
-        "AllowFunnel": {"$${TS_CERT_DOMAIN}:443": true}
-      }

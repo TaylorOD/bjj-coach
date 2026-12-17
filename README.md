@@ -65,11 +65,11 @@ It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no G
 
 The image is built by GitHub Actions and pushed to `ghcr.io/taylorod/bjj_coach`. It has ffmpeg and the search model baked in, and it doesnt have any transcripts or videos. Those get mounted read only from the NAS.
 
-To get it on the internet without opening any ports on my router, a Tailscale container sits next to it and uses Funnel. That gives it a public https address like `https://bjj-coach.<tailnet>.ts.net`, and the app container shares its network so thats the only way in.
+To get it on the internet without opening any ports on my router, it uses the Tailscale app thats already on my NAS. The coach only listens on the NAS itself, and Tailscale Funnel gives it a public https address like `https://truenas-nas.<tailnet>.ts.net`.
 
 The setup is in `deploy/`:
 
 1. Copy `transcripts/` and `search-index/` to the NAS
-2. Make a reusable auth key in Tailscale, and turn on HTTPS and Funnel for the tailnet
-3. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
-4. Paste `deploy/compose.yaml` into a TrueNAS custom app
+2. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
+3. Paste `deploy/compose.yaml` into a TrueNAS custom app
+4. In the Tailscale app's shell, run `tailscale funnel --bg 8766`
