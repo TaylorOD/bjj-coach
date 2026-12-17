@@ -29,6 +29,7 @@ async def lifespan(app):
             print("BJJ_SECRET isnt set, so logins wont survive a restart")
         state["tokens"] = Tokens(config.SECRET.encode() or secrets.token_bytes(32))
     state.setdefault("limiter", Limiter())
+    (config.STATE_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     if "coach" not in state:
@@ -139,6 +140,36 @@ def video(video_id: int, start: float = Query(0, ge=0, le=36000)):
             proc.kill()
 
     return StreamingResponse(chunks(), media_type="video/mp4", headers={"X-Starts-At": str(start)})
+
+
+# a few ffmpegs at once at most, so a page of thumbnails cant swamp the NAS
+THUMB_SLOTS = asyncio.Semaphore(3)
+
+
+@app.get("/api/thumb/{video_id}", dependencies=[Depends(logged_in)])
+async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
+    """One frame of a video as a small jpg, made by ffmpeg the first time and kept after that."""
+    path = video_path(video_id)
+    at -= at % 10  # nearby clips share a picture
+    out = config.STATE_DIR / "thumbs" / f"{video_id}_{at}.jpg"
+    if not out.is_file():
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise HTTPException(415, "thumbnails need ffmpeg")
+        tmp = out.with_suffix(".part.jpg")
+        async with THUMB_SLOTS:
+            cmd = [ffmpeg, "-v", "error", "-y", "-ss", str(at), "-i", str(path), "-frames:v", "1",
+                   "-vf", "thumbnail=30,scale=320:-2", "-q:v", "6", str(tmp)]
+            try:
+                await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL, timeout=30)
+            except subprocess.TimeoutExpired:
+                pass
+        if not tmp.is_file() or tmp.stat().st_size == 0:
+            tmp.unlink(missing_ok=True)
+            raise HTTPException(404, "couldnt get a frame from that video")
+        tmp.replace(out)
+    return FileResponse(out, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
 
 
 class Message(BaseModel):

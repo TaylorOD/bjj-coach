@@ -59,6 +59,10 @@ Put the result in `BJJ_PASSWORD_HASH`, and a long random `BJJ_SECRET` to sign lo
 
 Every clip has a Play button, and clicking a number in an answer plays that clip too. It opens the video a few seconds before the spot. The server streams the file straight from the NAS so you can scrub around in mp4s. Most of the library is mp4, but for the mkv and ts files ffmpeg repackages them to mp4 on the fly without re-encoding, starting at the clip. Set `BJJ_VIDEOS` to wherever the videos are.
 
+Every clip shows a thumbnail too, a frame from 20 seconds in. ffmpeg makes each one the first time it's asked for and keeps it in `BJJ_STATE`, the one folder the app writes to, so after that they load instantly.
+
+![thumbnails on the clips](docs/thumbnails.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.

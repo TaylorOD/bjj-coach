@@ -2,6 +2,7 @@
 # Before you start it:
 #   /mnt/tank/media/bjj-coach/data        transcripts/ and search-index/ copied from my PC (M:\bjj-coach\data)
 #   /mnt/tank/apps/bjj-coach/secrets.env  see deploy/secrets.example.env
+#   /mnt/tank/media/bjj-coach/state       an empty folder the app can write to, for thumbnails and saved clips
 #
 # It only listens on the NAS itself. The Tailscale app already on the NAS serves it to my own
 # devices, not the public internet. Run this once in that app's shell:
@@ -18,5 +19,6 @@ services:
     volumes:
       - /mnt/tank/media/bjj-coach/data:/data:ro
       - /mnt/tank/media/bjj:/videos:ro
+      - /mnt/tank/media/bjj-coach/state:/state
     mem_limit: 4g
     restart: unless-stopped

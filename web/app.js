@@ -60,6 +60,17 @@ function play(hit, at) {
   $('#player').hidden = false;
 }
 
+// a frame from 20 seconds into the clip, small and lazy so a page of results stays quick
+const thumbUrl = (hit, at) => API + '/api/thumb/' + hit.video_id + '?' + new URLSearchParams({at: Math.round((at ?? hit.start) + 20), t: token});
+
+function thumbImg(hit) {
+  const img = document.createElement('img');
+  img.className = 'thumb'; img.loading = 'lazy'; img.alt = ''; img.src = thumbUrl(hit);
+  img.onerror = () => img.classList.add('none');
+  img.onclick = () => play(hit);
+  return img;
+}
+
 function closePlayer() {
   const v = $('#vid');
   v.pause(); v.removeAttribute('src'); v.load();
@@ -80,12 +91,13 @@ function clipCards(hits, words, numbered) {
   hits.forEach((h, i) => {
     const d = div('hit');
     d.dataset.n = i + 1;
-    d.innerHTML = `<div class="top">${numbered ? `<span class="num">${i + 1}</span>` : ''}<span class="course">${esc(h.course)}</span><span class="video">${esc(h.video)}</span>
+    d.innerHTML = `<div class="body"><div class="top">${numbered ? `<span class="num">${i + 1}</span>` : ''}<span class="course">${esc(h.course)}</span><span class="video">${esc(h.video)}</span>
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
       <div class="actions"><button class="play">Play</button><button class="more">More context</button></div>
-      <div class="ctx" hidden></div>`;
+      <div class="ctx" hidden></div></div>`;
+    d.prepend(thumbImg(h));
     d.querySelector('.play').onclick = () => play(h);
     d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
     box.append(d);

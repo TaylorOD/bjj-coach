@@ -18,10 +18,10 @@ COPY app app
 COPY web web
 
 # 568 is the apps user on TrueNAS
-RUN useradd -u 568 -M -s /usr/sbin/nologin apps
+RUN useradd -u 568 -M -s /usr/sbin/nologin apps && mkdir /state && chown 568 /state
 USER 568
 
-ENV BJJ_DATA=/data BJJ_VIDEOS=/videos BJJ_TRUST_PROXY=1 PYTHONUNBUFFERED=1
+ENV BJJ_DATA=/data BJJ_VIDEOS=/videos BJJ_STATE=/state BJJ_TRUST_PROXY=1 PYTHONUNBUFFERED=1
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=120s \
   CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/')"
