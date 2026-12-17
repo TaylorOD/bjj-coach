@@ -1,0 +1,4 @@
+# only for scripts/transcribe.py on a PC with an NVIDIA card
+faster-whisper==1.2.1
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

@@ -1,0 +1,9 @@
+# transcripts, the search index and anything else made from the videos stay off GitHub
+data/
+.env
+.env.*
+!.env.example
+.venv*/
+__pycache__/
+.pytest_cache/
+.claude/

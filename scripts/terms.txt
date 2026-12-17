@@ -1,0 +1,5 @@
+# sent to whisper as a spelling hint. it can only use about 220 tokens so keep it short
+De La Riva, reverse De La Riva, berimbolo, K guard, X guard, single leg X, ashi garami, saddle, inside sankaku, 50/50, heel hook, kneebar, toe hold, Estima lock, aoki lock,
+kimura, americana, omoplata, gogoplata, triangle, armbar, juji gatame, guillotine, darce, anaconda, Ezekiel, kata gatame,
+half guard, Z guard, butterfly guard, spider guard, lasso, worm guard, shin to shin, knee cut, torreando, body lock, underhook, overhook, whizzer, kuzushi, uchi mata, osoto gari, kani basami, turtle, crucifix,
+Danaher, Gordon Ryan, Garry Tonon, Musumeci, Meregali, Bodoni
