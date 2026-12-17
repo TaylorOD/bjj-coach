@@ -20,6 +20,20 @@ button:disabled { opacity:.5; cursor:default }
 .hello b { color:var(--ink) }
 .home .hello { margin:28px auto 18px }
 .note.center { text-align:center }
+.homeLinks { text-align:center; margin:-6px 0 16px }
+.compareForm { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px }
+.compareForm input { flex:1; min-width:200px }
+.compareForm select { font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
+.compare { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.side { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0 }
+.side > b { display:block; margin-bottom:8px }
+.side video { width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; display:block }
+.side .err:empty { display:none }
+.sideList { margin-top:8px }
+.sideClip { padding:8px; border-radius:8px; cursor:pointer; font-size:14px; line-height:1.4 }
+.sideClip .note { margin:0 }
+.sideClip:hover { background:var(--bg) }
+.sideClip.on { background:var(--me) }
 .todayCard { display:flex; gap:16px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:18px }
 .todayCard .thumb { width:280px }
 .todayBody { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px }
@@ -84,6 +98,11 @@ footer form { display:flex; gap:8px; align-items:flex-end }
 @media (max-width:600px) {
   #info { display:none }
   .tile { width:150px }
+  .compare { grid-template-columns:1fr }
+  .compareForm input { flex:1 1 55%; min-width:0; order:0 }
+  .compareForm button { order:1 }
+  .compareForm select { flex:1 1 35%; min-width:0; order:2 }
+  .compareForm .note { order:2 }
   .todayCard { flex-direction:column; gap:10px }
   .todayCard .thumb { width:100% }
   footer button { padding:8px 10px }

@@ -93,6 +93,12 @@ Play all goes through the clips in order and moves on by itself when each one en
 
 ![a study plan for taking the back from turtle](docs/plan.jpg)
 
+## Side by side
+
+"Compare two instructors side by side" on the home page takes a topic and two instructors and shows each one's best clips on it next to each other, each with its own player. Starting one pauses the other. It's the quickest way to see how Danaher and Gordon do the same pass differently.
+
+![Danaher and Gordon on the knee cut pass side by side](docs/compare.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
