@@ -39,3 +39,39 @@ def test_mkv_needs_ffmpeg(client, library, monkeypatch, index):
     (library / "Craig Jones" / "Leg Locks" / "Vol 1.mkv").write_bytes(b"x")
     monkeypatch.setattr(shutil, "which", lambda _: None)
     assert client.get("/api/video/5").status_code == 415
+
+
+@pytest.fixture
+def state(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "STATE_DIR", tmp_path / "state")
+    (tmp_path / "state" / "thumbs").mkdir(parents=True)
+    return tmp_path / "state"
+
+
+def test_thumbnail_made_once_then_kept(client, library, state, monkeypatch):
+    import subprocess
+    calls = []
+
+    def fake_ffmpeg(cmd, **kw):
+        calls.append(cmd)
+        open(cmd[-1], "wb").write(b"\xff\xd8jpg")
+    monkeypatch.setattr(subprocess, "run", fake_ffmpeg)
+    monkeypatch.setattr(shutil, "which", lambda _: "ffmpeg")
+    r = client.get("/api/thumb/2", params={"at": 67})
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
+    assert calls[0][calls[0].index("-ss") + 1] == "60"  # rounded so nearby clips share it
+    assert client.get("/api/thumb/2", params={"at": 63}).content == b"\xff\xd8jpg"
+    assert len(calls) == 1
+    assert (state / "thumbs" / "2_60.jpg").is_file()
+
+
+def test_thumbnail_when_ffmpeg_gets_nothing(client, library, state, monkeypatch):
+    import subprocess
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: None)
+    monkeypatch.setattr(shutil, "which", lambda _: "ffmpeg")
+    assert client.get("/api/thumb/2", params={"at": 5}).status_code == 404
+    assert not list((state / "thumbs").iterdir())
+
+
+def test_thumbnail_needs_login(anon, library, state):
+    assert anon.get("/api/thumb/2").status_code == 401

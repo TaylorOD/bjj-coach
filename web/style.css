@@ -23,10 +23,15 @@ button:disabled { opacity:.5; cursor:default }
 .note { color:var(--soft); font-size:12px; margin:0 0 6px 2px }
 .hit { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px }
 .hit.flash { outline:2px solid var(--accent) }
+.hit { display:flex; gap:14px; align-items:flex-start }
+.hit .body { flex:1; min-width:0 }
+.thumb { width:160px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; background:var(--line); cursor:pointer; flex:none }
+.thumb.none { visibility:hidden }
 .top { display:flex; align-items:baseline; gap:8px 10px; flex-wrap:wrap }
 .num { display:inline-block; min-width:22px; padding:0 6px; border-radius:6px; background:var(--accent); color:#fff; font-size:12px; font-weight:600; text-align:center }
 .course { font-weight:600 }
 .video { color:var(--soft) }
+.course, .video { overflow-wrap:anywhere }
 .time { margin-left:auto; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600; white-space:nowrap }
 .bad { font-size:12px; color:var(--bad) }
 .text { margin:6px 0 8px; font-size:14px }
@@ -48,6 +53,11 @@ footer { border-top:1px solid var(--line); padding:10px 0 14px }
 footer form { display:flex; gap:8px; align-items:flex-end }
 #q { flex:1; resize:none; min-height:44px; max-height:160px }
 @media (max-width:600px) {
+  .hit { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px 10px }
+  .hit .body { display:contents }
+  .thumb { width:112px; grid-row:1 }
+  .hit .top { grid-column:2; align-self:center }
+  .hit .text, .hit .actions, .hit .ctx { grid-column:1 / -1 }
   #only { width:100%; order:3 }
   .me { max-width:92% }
 }

@@ -1,5 +1,6 @@
 # transcripts, the search index and anything else made from the videos stay off GitHub
 data/
+state/
 .env
 .env.*
 !.env.example
