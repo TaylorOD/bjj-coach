@@ -1,0 +1,27 @@
+name: image
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, requirements.txt, "app/**", "web/**", .github/workflows/image.yml]
+  # PRs only build it, to catch a broken Dockerfile before it lands
+  pull_request:
+    paths: [Dockerfile, requirements.txt, .dockerignore, .github/workflows/image.yml]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ghcr.io/taylorod/bjj_coach:latest,ghcr.io/taylorod/bjj_coach:${{ github.sha }}
