@@ -2,7 +2,7 @@
 
 I own a lot of jiu jitsu instructionals. Around 1,400 videos and 900 hours of Danaher, Gordon, Craig Jones and a bunch more. I never remember which volume had the thing I want to drill, so I'm building a coach that has watched all of it.
 
-Right now this repo is the first step. It turns every video into a timestamped transcript and builds a search index over them.
+It turns every video into a timestamped transcript, builds a search index over them, and puts an agent on top that answers from those clips.
 
 ## How it works so far
 
@@ -25,5 +25,22 @@ python scripts/build_index.py
 
 ```powershell
 pip install -r requirements.txt
+uvicorn app.main:app --port 8766
+```
+
+## The coach
+
+The chat is an agent, not just search plus a prompt. The model gets three tools and decides how to use them:
+
+1. `search_clips` searches the transcripts, optionally inside one instructor's videos
+2. `read_more` reads a few more minutes of a video when a clip stops mid explanation
+3. `list_courses` lists what I have from someone
+
+So "how do Danaher and Gordon do the body lock pass differently" turns into two searches, one per instructor, and the answer cites the clips with numbers. The first round has to use a tool, so it never answers from memory. If a model ignores that, the server runs the search for it.
+
+It talks to anything with an OpenAI style API. On my PC I test it with qwen3 14b in Ollama, and on the NAS it uses OpenAI.
+
+```powershell
+$env:BJJ_LLM_URL = "http://127.0.0.1:11434/v1"; $env:BJJ_LLM_MODEL = "qwen3-16k"
 uvicorn app.main:app --port 8766
 ```

@@ -1,0 +1,158 @@
+"""The coach. A model with tools to search my instructionals, read more of a video, and list courses.
+
+It decides for itself how many searches a question needs, so "how does Danaher and Gordon do
+the body lock pass differently" turns into two searches, one per instructor.
+"""
+import json
+
+from .index import Index, stamp
+
+SYSTEM = """You are a jiu jitsu coach who has watched every instructional in the user's library.
+You answer from the transcripts of those videos, using your tools. Never answer technique questions from memory.
+
+How to work:
+Search before every answer, follow ups too. Clips from earlier answers are gone, and their numbers mean nothing now. Search more than once when the question has parts, compares instructors, or the first search misses.
+Keep the user's side of the position in your searches. Attacking the turtle and escaping the turtle are different searches.
+Use read_more when a clip stops in the middle of an explanation you need.
+Use list_courses when the user asks what they have from someone, or which course covers something.
+
+How to answer:
+Explain the technique step by step in plain words, like a coach talking to a student.
+Put the clip number in square brackets right after each point that comes from it, like [2] or [1][4]. Only cite clips you were given.
+If instructors do it differently, say who does what.
+If the clips dont really cover it, say so in one sentence and point to the closest clips.
+The transcripts are speech to text, so names and terms can be misspelled. Use the right spelling.
+Keep it under 300 words unless the user asks for more."""
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "search_clips",
+        "description": "Searches the transcripts of the user's instructional videos and returns the best one minute clips, "
+                       "each with a number to cite.",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string", "description": "What to look for, written like a coach describing the moment, "
+                                                       "for example: taking the back from turtle when they roll away"},
+            "instructor": {"type": "string", "description": "Only search this instructor or course, like Gordon Ryan. "
+                                                            "Leave it out to search everything."},
+            "top_k": {"type": "integer", "description": "How many clips to return, 3 to 12. 8 is a good default."},
+        }, "required": ["query"]},
+    }},
+    {"type": "function", "function": {
+        "name": "read_more",
+        "description": "Reads the transcript around a clip you already have, a few minutes before and after.",
+        "parameters": {"type": "object", "properties": {
+            "clip": {"type": "integer", "description": "The clip number"},
+            "minutes_after": {"type": "number", "description": "How far past the clip to read, 1 to 6"},
+        }, "required": ["clip"]},
+    }},
+    {"type": "function", "function": {
+        "name": "list_courses",
+        "description": "Lists the instructionals in the library and how many videos each has.",
+        "parameters": {"type": "object", "properties": {
+            "instructor": {"type": "string", "description": "Only courses with this text in the name, like Craig Jones"},
+        }, "required": ["instructor"]},
+    }},
+]
+
+MAX_ROUNDS = 6
+
+
+class Coach:
+    def __init__(self, index: Index, client, model, extra=None):
+        self.index, self.client, self.model = index, client, model
+        self.extra = extra or {}  # extra request fields, like turning thinking off on a local model
+
+    # tools
+
+    def run_tool(self, name, args, clips):
+        """Runs one tool and returns the text the model sees."""
+        if name == "search_clips":
+            k = max(3, min(int(args.get("top_k") or 8), 12))
+            hits = self.index.search(str(args.get("query", ""))[:300], str(args.get("instructor") or "")[:100], k)
+            known = {c["id"]: n for n, c in enumerate(clips, 1)}
+            lines = []
+            for h in hits:
+                if h["id"] not in known:
+                    clips.append(h)
+                    known[h["id"]] = len(clips)
+                lines.append(f"[{known[h['id']]}] {h['course']} / {h['video']} at {stamp(h['start'])}\n{h['text']}")
+            return "\n\n".join(lines) or "Nothing found. Try other words, or leave out the instructor."
+
+        if name == "read_more":
+            n = int(args.get("clip", 0))
+            if not 1 <= n <= len(clips):
+                return f"There is no clip {n}. You have clips 1 to {len(clips)}."
+            after = max(1.0, min(float(args.get("minutes_after") or 3), 6.0))
+            rows = self.index.context(clips[n - 1]["id"], before=60, after=int(after * 60))
+            c = clips[n - 1]
+            return f"More of clip [{n}], {c['course']} / {c['video']}:\n" + "\n".join(
+                f"{stamp(r['start'])} {r['text']}" for r in rows)
+
+        if name == "list_courses":
+            courses = self.index.courses(str(args.get("instructor", ""))[:100])
+            if not courses:
+                return "No courses match that. Try a last name."
+            return "\n".join(f"{c} ({n} videos)" for c, n in sorted(courses.items())[:80])
+
+        return f"There is no tool called {name}."
+
+    # the loop
+
+    def answer(self, question, history=(), only=""):
+        """Yields events: tool calls as they happen, the clips found so far, then bits of the answer."""
+        messages = [{"role": "system", "content": SYSTEM}]
+        for m in list(history)[-10:]:
+            if m.get("role") in ("user", "assistant") and m.get("content"):
+                messages.append({"role": m["role"], "content": str(m["content"])[:4000]})
+        ask = question if not only else f"{question}\n\n(Only look in courses with \"{only}\" in the name.)"
+        messages.append({"role": "user", "content": ask})
+        clips = []
+
+        for round_ in range(MAX_ROUNDS):
+            # the first round has to use a tool, so it never answers from memory. the last one cant
+            choice = "required" if round_ == 0 else "none" if round_ == MAX_ROUNDS - 1 else "auto"
+            stream = self.client.chat.completions.create(
+                model=self.model, messages=messages, tools=TOOLS, stream=True, tool_choice=choice, **self.extra)
+            text, calls = "", {}
+            for chunk in stream:
+                if not chunk.choices:
+                    continue
+                delta = chunk.choices[0].delta
+                if delta.content:
+                    text += delta.content
+                    if round_:  # the first round is held back in case it skips the tools
+                        yield {"text": delta.content}
+                for tc in delta.tool_calls or []:
+                    c = calls.setdefault(tc.index, {"id": "", "name": "", "args": ""})
+                    c["id"] = tc.id or c["id"]
+                    if tc.function:
+                        c["name"] += tc.function.name or ""
+                        c["args"] += tc.function.arguments or ""
+            if not calls and round_ == 0:
+                # some models ignore "required" and answer from memory. search for them instead,
+                # with the last question too so a follow up like "what if they roll" keeps its subject
+                before = [m["content"] for m in messages if m["role"] == "user"][-2:-1]
+                query = " ".join(before + [question])[-300:]
+                calls = {0: {"id": "auto_search", "name": "search_clips",
+                             "args": json.dumps({"query": query, "top_k": 8})}}
+                text = ""
+            if not calls:
+                return
+
+            calls = [calls[i] for i in sorted(calls)]
+            messages.append({"role": "assistant", "content": text or None, "tool_calls": [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["args"] or "{}"}}
+                for c in calls]})
+            for c in calls:
+                try:
+                    args = json.loads(c["args"] or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+                if only and c["name"] == "search_clips" and not args.get("instructor"):
+                    args["instructor"] = only
+                yield {"tool": c["name"], "args": args}
+                result = self.run_tool(c["name"], args, clips)
+                if c["name"] == "search_clips":
+                    yield {"clips": clips}
+                messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})
+

@@ -11,15 +11,19 @@
   <h1>BJJ Coach</h1>
   <span id="info"></span>
   <input id="only" placeholder="only in... (Danaher, Turtle)">
+  <button id="newChat">New chat</button>
 </div></header>
 <div id="log"><div class="wrap" id="inner">
-  <div class="hello"><b>Search 900 hours of jiu jitsu instructionals.</b><br>
-    Type what you're looking for in your own words, like "back take from turtle".</div>
+  <div class="hello"><b>Ask your coach anything.</b><br>
+    It has watched 900 hours of your instructionals. Every answer comes from those videos, with numbers you can click to see the clip.
+    Ask follow ups like "what if they roll away" and it keeps up.<br><br>
+    Search just lists the matching spots without an answer.</div>
 </div></div>
 <footer><div class="wrap">
   <form id="f">
-    <textarea id="q" rows="1" placeholder="like: back take from turtle" autofocus></textarea>
-    <button id="searchBtn" class="primary">Search</button>
+    <textarea id="q" rows="1" placeholder="like: how do I finish the kimura when they hide their arm?" autofocus></textarea>
+    <button id="askBtn" class="primary">Ask</button>
+    <button id="searchBtn" type="button">Search</button>
   </form>
 </div></footer>
 <script src="app.js"></script>

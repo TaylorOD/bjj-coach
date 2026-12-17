@@ -1,4 +1,5 @@
 """Settings, all from environment variables so the NAS and my PC can differ."""
+import json
 import os
 from pathlib import Path
 
@@ -10,3 +11,10 @@ VIDEO_ROOT = Path(os.environ.get("BJJ_VIDEOS", r"M:\bjj"))
 # sites allowed to call the API from a browser, comma separated
 ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
     "BJJ_ORIGINS", "https://www.taylordorsett.com,https://taylordorsett.com").split(",") if o.strip()]
+
+# the model that answers. anything with an OpenAI style API works, like OpenAI, Groq or Ollama
+LLM_BASE_URL = os.environ.get("BJJ_LLM_URL", "https://api.openai.com/v1")
+LLM_MODEL = os.environ.get("BJJ_LLM_MODEL", "gpt-4.1-mini")
+LLM_API_KEY = os.environ.get("BJJ_LLM_KEY") or os.environ.get("OPENAI_API_KEY", "none")
+# extra request fields as JSON, like {"reasoning_effort": "none"} for a local model
+LLM_EXTRA = json.loads(os.environ.get("BJJ_LLM_EXTRA", "{}"))

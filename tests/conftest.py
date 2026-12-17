@@ -45,7 +45,9 @@ def index():
 
 @pytest.fixture
 def client(index):
+    from app.agent import Coach
     main.state["index"] = index
+    main.state["coach"] = Coach(index, None, "fake-model")
     with TestClient(main.app) as c:
         yield c
     main.state.clear()
