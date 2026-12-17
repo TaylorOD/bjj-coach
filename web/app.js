@@ -49,12 +49,20 @@ function div(cls, text) {
 // mp4 plays straight from the file so you can scrub anywhere. mkv and ts come repackaged from `start`
 const DIRECT = ['mp4', 'm4v', 'webm'];
 
-function play(hit, at) {
+// a plan playing through, so each clip moves on to the next when it ends
+let queue = null;
+
+function play(hit, at, inQueue) {
+  if (!inQueue) queue = null;
   const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
   const direct = DIRECT.includes(hit.type);
   const q = new URLSearchParams({t: token});
   if (!direct) q.set('start', from);
-  $('#playing').textContent = `${hit.course} / ${hit.video} at ${stamp(Math.round(from))}`;
+  v.dataset.offset = direct ? 0 : from;  // repackaged video starts its clock at `from`
+  $('#playing').textContent = (queue ? `${queue.i + 1} of ${queue.steps.length}: ${hit.title} / ` : '') +
+    `${hit.course} / ${hit.video} at ${stamp(Math.round(from))}`;
+  $('#prevStep').hidden = $('#nextStep').hidden = !queue;
+  if (queue) { $('#prevStep').disabled = queue.i === 0; $('#nextStep').disabled = queue.i === queue.steps.length - 1; }
   $('#playErr').textContent = '';
   v.src = API + '/api/video/' + hit.video_id + '?' + q;
   v.onloadedmetadata = () => { if (direct) v.currentTime = from; v.play().catch(() => {}); };
@@ -73,7 +81,19 @@ function thumbImg(hit) {
   return img;
 }
 
+function playStep(i) {
+  if (!queue || i < 0 || i >= queue.steps.length) return closePlayer();
+  queue.i = i;
+  play(queue.steps[i], undefined, true);
+}
+
+$('#vid').ontimeupdate = () => {
+  const v = $('#vid');
+  if (queue && v.currentTime + Number(v.dataset.offset || 0) >= queue.steps[queue.i].end + 2) playStep(queue.i + 1);
+};
+
 function closePlayer() {
+  queue = null;
   const v = $('#vid');
   v.pause(); v.removeAttribute('src'); v.load();
   $('#player').hidden = true;
@@ -140,9 +160,23 @@ function saveControls(card, hit) {
 }
 
 async function showSaved() {
-  const list = await (await api('/api/saved')).json();
+  const [list, plans] = await Promise.all([api('/api/saved').then(r => r.json()), api('/api/plans').then(r => r.json())]);
   saved = new Map(list.map(c => [c.id, c.note]));
   const bot = add(div('bot'));
+  if (plans.length) {
+    bot.append(div('note', 'Study plans'));
+    const box = div('plans');
+    for (const p of plans) {
+      const row = div('planRow');
+      row.innerHTML = `<span><b>${esc(p.title)}</b> <span class="note">${p.count} clips, ${new Date(p.made_at * 1000).toLocaleDateString()}</span></span>`;
+      const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete'});
+      del.onclick = async e => { e.stopPropagation(); await api('/api/plans/' + p.id + '/delete', {method: 'POST'}); row.remove(); };
+      row.append(del);
+      row.onclick = () => openPlan(p.id).catch(err => add(div('err', 'that didnt work: ' + err.message)));
+      box.append(row);
+    }
+    bot.append(box);
+  }
   bot.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
   if (list.length) bot.append(clipCards(list, [], false));
   bot.scrollIntoView({block: 'start'});
@@ -198,6 +232,50 @@ function shelf(s) {
 }
 
 const HOME = $('#inner').innerHTML;
+
+// a study plan: the clips in order, each with why it's there, and Play all to go through them
+function renderPlan(box, plan) {
+  const d = div('plan');
+  const mins = Math.round(plan.steps.reduce((t, s) => t + s.end - s.start, 0) / 60);
+  const head = div('planHead');
+  head.innerHTML = `<div><b>${esc(plan.title)}</b><div class="note">${plan.steps.length} clips, about ${mins} minutes</div></div>`;
+  const all = Object.assign(document.createElement('button'), {className: 'primary', textContent: 'Play all'});
+  all.onclick = () => { queue = {steps: plan.steps, i: 0}; playStep(0); };
+  head.append(all);
+  d.append(head);
+  plan.steps.forEach((st, i) => {
+    const row = div('step'), img = thumbImg(st);
+    img.onclick = () => { queue = {steps: plan.steps, i}; playStep(i); };
+    row.append(div('stepN', String(i + 1)), img);
+    const body = div('stepBody');
+    body.innerHTML = `<b>${esc(st.title)}</b><div>${esc(st.why)}</div><div class="note">${esc(st.course)}, ${stamp(st.start)}</div>`;
+    row.append(body);
+    d.append(row);
+  });
+  box.append(d);
+}
+
+async function makePlan(q) {
+  add(div('me', 'Plan: ' + q));
+  const bot = add(div('bot'));
+  const steps = div('steps'), box = div('answer', 'thinking...');
+  bot.append(steps, box);
+  const r = await api('/api/plans', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({topic: q, only: $('#only').value.trim()})});
+  await lines(r, e => {
+    if (e.status) { steps.append(div('', e.status)); }
+    if (e.error) box.innerHTML = '<span class="err">' + esc(e.error) + '</span>';
+    if (e.plan) { box.remove(); renderPlan(bot, e.plan); }
+    $('#log').scrollTop = $('#log').scrollHeight;
+  });
+}
+
+async function openPlan(id) {
+  const plan = await (await api('/api/plans/' + id)).json();
+  const bot = add(div('bot'));
+  renderPlan(bot, plan);
+  bot.scrollIntoView({block: 'start'});
+}
 
 async function search(q) {
   add(div('me', q));
@@ -301,6 +379,9 @@ $('#q').oninput = grow;
 $('#q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#f').requestSubmit(); } };
 $('#f').onsubmit = e => { e.preventDefault(); send(ask); };
 $('#searchBtn').onclick = () => send(search);
+$('#planBtn').onclick = () => send(makePlan);
+$('#prevStep').onclick = () => queue && playStep(queue.i - 1);
+$('#nextStep').onclick = () => queue && playStep(queue.i + 1);
 $('#newChat').onclick = () => {
   history = [];
   $('#inner').innerHTML = HOME;

@@ -79,6 +79,14 @@ Tagging all 45,000 windows with gpt-4.1-mini costs a few dollars. It saves as it
 
 ![shelves of clips on the home page](docs/browse.jpg)
 
+## Study plans
+
+Plan turns a topic into a playlist. The model writes a few searches that cover it from the basics to the counters, runs them, then picks 6 to 10 of the clips it found and puts them in the order to watch, with a line on why each one is there. It mixes instructors when they add something different.
+
+Play all goes through the clips in order and moves on by itself when each one ends, with Prev and Next in the player. Plans are kept, so they show up again on the Saved page.
+
+![a study plan for taking the back from turtle](docs/plan.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.

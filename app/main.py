@@ -17,6 +17,7 @@ from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .index import Index
 from .browse import Tags, browse
+from .plans import make_plan
 from .store import Store
 
 state = {}
@@ -241,6 +242,48 @@ def chat(body: Chat):
         yield json.dumps({"done": True}) + "\n"
 
     return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache"})
+
+
+class PlanIn(BaseModel):
+    topic: str = Field(min_length=1, max_length=300)
+    only: str = Field(default="", max_length=100)
+
+
+@app.post("/api/plans", dependencies=[Depends(logged_in)])
+def new_plan(body: PlanIn):
+    """Streams what the coach is doing as it builds the plan, then the saved plan."""
+    coach = state["coach"]
+
+    def events():
+        try:
+            for e in make_plan(coach, body.topic.strip(), body.only.strip()):
+                if "plan" in e:
+                    e["plan"]["id"] = state["store"].add_plan(e["plan"])
+                yield json.dumps(e) + "\n"
+        except Exception as e:
+            yield json.dumps({"error": f"the coach couldnt make a plan ({type(e).__name__}: {str(e)[:200]})"}) + "\n"
+        yield json.dumps({"done": True}) + "\n"
+
+    return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/plans", dependencies=[Depends(logged_in)])
+def plans():
+    return state["store"].plans()
+
+
+@app.get("/api/plans/{plan_id}", dependencies=[Depends(logged_in)])
+def plan(plan_id: int):
+    try:
+        return state["store"].plan(plan_id)
+    except KeyError:
+        raise HTTPException(404, "no plan with that id")
+
+
+@app.post("/api/plans/{plan_id}/delete", dependencies=[Depends(logged_in)])
+def delete_plan(plan_id: int):
+    state["store"].delete_plan(plan_id)
+    return {"ok": True}
 
 
 # the page itself, last so the API routes win
