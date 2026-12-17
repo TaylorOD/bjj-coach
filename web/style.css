@@ -38,6 +38,10 @@ button:disabled { opacity:.5; cursor:default }
 mark { background:var(--mark); color:inherit; border-radius:2px }
 .actions { display:flex; gap:8px }
 .actions button { padding:4px 12px; font-size:13px }
+.actions .save { margin-left:auto }
+.actions .save.on { color:var(--accent); border-color:var(--accent) }
+.noteIn { width:100%; margin-top:8px; font-size:14px; padding:6px 10px; resize:none; min-height:34px }
+.noteIn[hidden] { display:none }
 .ctx { margin-top:10px; border-top:1px solid var(--line); padding-top:10px; font-size:14px }
 .ctx p { margin:0 0 6px; display:flex; gap:10px; padding-left:10px; border-left:3px solid transparent }
 .ctx .here { border-left-color:var(--accent) }
@@ -53,11 +57,14 @@ footer { border-top:1px solid var(--line); padding:10px 0 14px }
 footer form { display:flex; gap:8px; align-items:flex-end }
 #q { flex:1; resize:none; min-height:44px; max-height:160px }
 @media (max-width:600px) {
+  #info { display:none }
+  header h1 { flex:1 }
+  header button { padding:6px 10px; font-size:14px }
   .hit { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px 10px }
   .hit .body { display:contents }
   .thumb { width:112px; grid-row:1 }
   .hit .top { grid-column:2; align-self:center }
-  .hit .text, .hit .actions, .hit .ctx { grid-column:1 / -1 }
+  .hit .text, .hit .actions, .hit .ctx, .hit .noteIn { grid-column:1 / -1 }
   #only { width:100%; order:3 }
   .me { max-width:92% }
 }

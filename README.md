@@ -63,6 +63,12 @@ Every clip shows a thumbnail too, a frame from 20 seconds in. ffmpeg makes each 
 
 ![thumbnails on the clips](docs/thumbnails.jpg)
 
+## Saving clips
+
+Any clip can be saved with the Save button, and a saved clip gets a note box for things like "try this tuesday". The Saved button at the top lists them all, newest first. They live in a small sqlite file in `BJJ_STATE`, so they're the same on my phone and my PC.
+
+![saved clips with notes](docs/saved.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
