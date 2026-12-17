@@ -1,0 +1,34 @@
+name: pages
+# puts web/ on taylordorsett.com/bjj_coach/, pointed at the API on the NAS
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # the Funnel address is a repo variable, Settings > Secrets and variables > Actions > Variables
+      - name: point the page at the NAS
+        env:
+          BJJ_API: ${{ vars.BJJ_API }}
+        run: |
+          test -n "$BJJ_API" || { echo "set the BJJ_API repo variable to the Funnel address first"; exit 1; }
+          echo "window.BJJ_API = '${BJJ_API%/}';" > web/config.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
