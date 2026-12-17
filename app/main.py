@@ -16,6 +16,7 @@ from . import config
 from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .index import Index
+from .browse import Tags, browse
 from .store import Store
 
 state = {}
@@ -32,6 +33,7 @@ async def lifespan(app):
     state.setdefault("limiter", Limiter())
     (config.STATE_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
     state.setdefault("store", Store(config.STATE_DIR))
+    state.setdefault("tags", Tags(config.STATE_DIR))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     if "coach" not in state:
@@ -172,6 +174,13 @@ async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
             raise HTTPException(404, "couldnt get a frame from that video")
         tmp.replace(out)
     return FileResponse(out, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+@app.get("/api/browse", dependencies=[Depends(logged_in)])
+def browse_clips(position: str = Query("", max_length=40), kind: str = Query("", max_length=40),
+                 only: str = Query("", max_length=100)):
+    """Shelves of the best clips by position, or one list when a position or kind is picked."""
+    return browse(state["tags"], index(), position, kind, only)
 
 
 class Save(BaseModel):

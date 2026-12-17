@@ -1,0 +1,72 @@
+"""Shelves of clips for the home page, from the tags app.tag made."""
+import datetime
+import random
+import sqlite3
+from pathlib import Path
+
+from .tag import KINDS, POSITIONS
+
+SHELF = 12
+
+
+class Tags:
+    def __init__(self, state_dir):
+        self.path = Path(state_dir) / "tags.sqlite"
+
+    def rows(self, min_score=3):
+        """(clip, position, kind, title, score) for every tagged clip worth showing. Empty until tagging has run."""
+        if not self.path.is_file():
+            return []
+        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
+        try:
+            return db.execute("select clip, position, kind, title, score from tags where score >= ?",
+                              (min_score,)).fetchall()
+        except sqlite3.OperationalError:  # the tagger hasnt made the table yet
+            return []
+        finally:
+            db.close()
+
+
+def pick(rows, index, n, per_course, seed):
+    """The best n, mixed up a little each day, with no more than per_course from one instructional."""
+    rows = list(rows)
+    random.Random(seed).shuffle(rows)
+    rows.sort(key=lambda r: -r[4])
+    out, seen = [], {}
+    for cid, position, kind, title, score in rows:
+        try:
+            c = index.clip(cid)
+        except KeyError:  # the index was rebuilt since tagging
+            continue
+        if seen.get(c["course"], 0) >= per_course:
+            continue
+        seen[c["course"]] = seen.get(c["course"], 0) + 1
+        out.append({**c, "title": title, "position": position, "kind": kind, "score": score})
+        if len(out) == n:
+            break
+    return out
+
+
+def browse(tags, index, position="", kind="", only="", today=None):
+    rows = tags.rows()
+    if only:
+        vids = index.videos_matching(only)
+        rows = [r for r in rows if index.clip_video(r[0]) in vids]
+    seed = str(today or datetime.date.today())
+    counts = {"positions": {p: 0 for p in POSITIONS}, "kinds": {k: 0 for k in KINDS}}
+    for _, p, k, _, _ in rows:
+        if (not kind or k == kind):
+            counts["positions"][p] = counts["positions"].get(p, 0) + 1
+        if (not position or p == position):
+            counts["kinds"][k] = counts["kinds"].get(k, 0) + 1
+    if not position and not kind:
+        shelves = []
+        for p in POSITIONS[:-1]:  # "other" makes a poor shelf
+            clips = pick([r for r in rows if r[1] == p and r[4] >= 4], index, SHELF, 2, seed + p)
+            if clips:
+                for c in clips:
+                    c.pop("text")
+                shelves.append({"position": p, "clips": clips})
+        return {"tagged": len(rows), "counts": counts, "shelves": shelves}
+    hits = [r for r in rows if (not position or r[1] == position) and (not kind or r[2] == kind)]
+    return {"tagged": len(rows), "counts": counts, "clips": pick(hits, index, 60, 4, seed)}
