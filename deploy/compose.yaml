@@ -3,16 +3,17 @@
 #   /mnt/tank/media/bjj-coach/data        transcripts/ and search-index/ copied from my PC (M:\bjj-coach\data)
 #   /mnt/tank/apps/bjj-coach/secrets.env  see deploy/secrets.example.env
 #
-# It only listens on the NAS itself. The Tailscale app already on the NAS puts it on the internet
-# with Funnel. Run this once in that app's shell:
-#   tailscale funnel --bg 8766
+# It only listens on the NAS itself. The Tailscale app already on the NAS serves it to my own
+# devices, not the public internet. Run this once in that app's shell:
+#   tailscale serve --bg 8766
 
 services:
   coach:
     image: ghcr.io/taylorod/bjj_coach:latest
     ports:
-      # 127.0.0.1 so nothing on the LAN can reach it directly, only the funnel
+      # 127.0.0.1 so nothing on the LAN can reach it directly, only tailscale
       - 127.0.0.1:8766:8000
+    pull_policy: always
     env_file: /mnt/tank/apps/bjj-coach/secrets.env
     volumes:
       - /mnt/tank/media/bjj-coach/data:/data:ro

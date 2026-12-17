@@ -25,5 +25,5 @@ PASSWORD_HASH = os.environ.get("BJJ_PASSWORD_HASH", "")
 SECRET = os.environ.get("BJJ_SECRET", "")
 # only for trying it on my own PC. the server wont start without a password otherwise
 NO_LOGIN = os.environ.get("BJJ_NO_LOGIN") == "1"
-# behind a proxy like Tailscale Funnel the real address is in X-Forwarded-For
+# behind a proxy like Tailscale the real address is in X-Forwarded-For
 TRUST_PROXY = os.environ.get("BJJ_TRUST_PROXY") == "1"
