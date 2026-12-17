@@ -7,7 +7,7 @@ const stamp = t => { const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s 
 const STOP = ['the','and','for','from','with','how','what','when','you','your','into','that','this','they','their',
   'them','does','should','can','are','about','there','then','would'];
 const wordsOf = q => (q.toLowerCase().match(/[a-z0-9']{3,}/g) || []).filter(w => !STOP.includes(w));
-let busy = false;
+let busy = false, history = [];
 
 async function api(path, opts = {}) {
   const r = await fetch(API + path, opts);
@@ -73,6 +73,81 @@ async function search(q) {
   bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, wordsOf(q), false));
 }
 
+function clipsSection(bot, hits, words) {
+  const t = document.createElement('button');
+  t.className = 'toggle';
+  const cards = clipCards(hits, words, true);
+  cards.hidden = true;
+  const label = () => t.textContent = (cards.hidden ? 'Show the ' : 'Hide the ') + hits.length + ' clips';
+  label();
+  t.onclick = () => { cards.hidden = !cards.hidden; label(); };
+  bot.append(t, cards);
+  return {cards, open() { cards.hidden = false; label(); }};
+}
+
+// answer text with **bold** and [n] turned into clickable clip numbers
+function renderAnswer(text, hits) {
+  let html = esc(text.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trimStart());
+  html = html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return html.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, nums) => nums.split(/\s*,\s*/).map(n =>
+    +n >= 1 && +n <= hits.length
+      ? `<span class="cite" data-n="${n}" title="${esc(hits[n-1].course + ' / ' + hits[n-1].video + ' at ' + stamp(hits[n-1].start))}">${n}</span>`
+      : m).join(''));
+}
+
+function describeStep(e) {
+  const a = e.args || {};
+  if (e.tool === 'search_clips') return 'searched for ' + (a.query || '') + (a.instructor ? ' in ' + a.instructor : '');
+  if (e.tool === 'read_more') return 'read more of clip ' + a.clip;
+  if (e.tool === 'list_courses') return 'looked at the courses' + (a.instructor ? ' for ' + a.instructor : '');
+  return e.tool;
+}
+
+// reads a stream of JSON lines, calling fn for each one
+async function lines(r, fn) {
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, {stream: true});
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (line.trim()) fn(JSON.parse(line));
+    }
+  }
+}
+
+async function ask(q) {
+  add(div('me', q));
+  const bot = add(div('bot'));
+  const steps = div('steps'), box = div('answer', 'thinking...');
+  bot.append(steps, box);
+  let text = '', hits = [], failed = false;
+  const r = await api('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({q, history, only: $('#only').value.trim()})});
+  await lines(r, e => {
+    if (e.tool) { steps.append(div('', describeStep(e))); text = ''; box.textContent = 'thinking...'; }
+    if (e.clips) hits = e.clips;
+    if (e.text) { text += e.text; box.innerHTML = renderAnswer(text, hits); }
+    if (e.error) { failed = true; box.innerHTML = '<span class="err">' + esc(e.error) + '</span>'; }
+    $('#log').scrollTop = $('#log').scrollHeight;
+  });
+  if (!hits.length) return;
+  const words = wordsOf(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
+  const clips = clipsSection(bot, hits, words);
+  box.onclick = e => {
+    const c = e.target.closest('.cite');
+    if (!c) return;
+    clips.open();
+    const card = clips.cards.querySelector(`[data-n="${c.dataset.n}"]`);
+    $('#log').scrollTop += card.getBoundingClientRect().top - $('#log').getBoundingClientRect().top - 16;
+    card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1500);
+  };
+  if (!failed && text) history.push({role: 'user', content: q}, {role: 'assistant', content: text.trim()});
+}
+
 async function send(fn) {
   const q = $('#q').value.trim();
   if (!q || busy) return;
@@ -89,6 +164,12 @@ async function send(fn) {
 function grow() { const t = $('#q'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; }
 $('#q').oninput = grow;
 $('#q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#f').requestSubmit(); } };
-$('#f').onsubmit = e => { e.preventDefault(); send(search); };
+$('#f').onsubmit = e => { e.preventDefault(); send(ask); };
+$('#searchBtn').onclick = () => send(search);
+$('#newChat').onclick = () => {
+  history = [];
+  $('#inner').innerHTML = '<div class="hello"><b>New chat.</b><br>Ask your coach anything.</div>';
+  $('#q').focus();
+};
 
-api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos');
+api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model);

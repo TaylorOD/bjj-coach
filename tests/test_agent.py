@@ -1,0 +1,95 @@
+import json
+from types import SimpleNamespace as NS
+
+from app.agent import Coach
+
+
+def chunk(content=None, calls=None):
+    return NS(choices=[NS(delta=NS(content=content, tool_calls=calls))])
+
+
+def call(i, name, args, id_="call"):
+    return NS(index=i, id=f"{id_}{i}", function=NS(name=name, arguments=json.dumps(args)))
+
+
+class FakeModel:
+    """Plays back a script of rounds, and remembers what it was sent."""
+
+    def __init__(self, rounds):
+        self.rounds, self.sent = rounds, []
+        self.chat = NS(completions=NS(create=self.create))
+
+    def create(self, **kw):
+        self.sent.append({**kw, "messages": list(kw["messages"])})
+        return iter(self.rounds.pop(0))
+
+
+def test_searches_then_answers(index):
+    model = FakeModel([
+        [chunk(calls=[call(0, "search_clips", {"query": "hooks from turtle", "instructor": "Gordon"})])],
+        [chunk("Get your hooks in "), chunk("early [1].")],
+    ])
+    events = list(Coach(index, model, "m").answer("how do I take the back from turtle"))
+    assert events[0] == {"tool": "search_clips", "args": {"query": "hooks from turtle", "instructor": "Gordon"}}
+    assert events[1]["clips"][0]["id"] == 7
+    assert "".join(e.get("text", "") for e in events) == "Get your hooks in early [1]."
+    # the tool result went back to the model with the clip numbered
+    tool_msg = model.sent[1]["messages"][-1]
+    assert tool_msg["role"] == "tool" and tool_msg["content"].startswith("[1] Gordon Ryan")
+
+
+def test_read_more_and_bad_clip(index):
+    clips = []
+    coach = Coach(index, None, "m")
+    coach.run_tool("search_clips", {"query": "turtle"}, clips)
+    assert "More of clip [1]" in coach.run_tool("read_more", {"clip": 1}, clips)
+    assert "no clip 5" in coach.run_tool("read_more", {"clip": 5}, clips)
+
+
+def test_same_clip_keeps_its_number(index):
+    clips = []
+    coach = Coach(index, None, "m")
+    coach.run_tool("search_clips", {"query": "a"}, clips)
+    out = coach.run_tool("search_clips", {"query": "b"}, clips)
+    assert len(clips) == 1 and out.startswith("[1]")
+
+
+def test_list_courses(index):
+    assert "Craig Jones / Just Stand Up (1 videos)" in Coach(index, None, "m").run_tool(
+        "list_courses", {"instructor": "craig"}, [])
+
+
+def test_last_round_cant_use_tools(index):
+    rounds = [[chunk(calls=[call(0, "list_courses", {"instructor": "x"})])] for _ in range(5)] + [[chunk("done")]]
+    model = FakeModel(rounds)
+    list(Coach(index, model, "m").answer("loop forever"))
+    assert model.sent[0]["tool_choice"] == "required"
+    assert model.sent[-1]["tool_choice"] == "none"
+
+
+def test_only_box_limits_searches(index):
+    model = FakeModel([[chunk(calls=[call(0, "search_clips", {"query": "x"})])], [chunk("ok")]])
+    events = list(Coach(index, model, "m").answer("q", only="Danaher"))
+    assert events[0]["args"]["instructor"] == "Danaher"
+
+
+def test_history_is_kept(index):
+    model = FakeModel([[chunk(calls=[call(0, "search_clips", {"query": "kimura from bottom"})])], [chunk("ok")]])
+    list(Coach(index, model, "m").answer("and from bottom?", [
+        {"role": "user", "content": "kimura"}, {"role": "assistant", "content": "use both legs"}]))
+    assert [m["role"] for m in model.sent[0]["messages"]] == ["system", "user", "assistant", "user"]
+
+
+def test_searches_anyway_when_the_model_skips_tools(index):
+    model = FakeModel([[chunk("from memory, no tools")], [chunk("grounded [1]")]])
+    events = list(Coach(index, model, "m").answer("turtle back take"))
+    assert events[0] == {"tool": "search_clips", "args": {"query": "turtle back take", "top_k": 8}}
+    text = "".join(e.get("text", "") for e in events)
+    assert text == "grounded [1]"
+
+
+def test_fallback_search_keeps_the_subject(index):
+    model = FakeModel([[chunk("no tools")], [chunk("ok")]])
+    events = list(Coach(index, model, "m").answer("what if they roll away", [
+        {"role": "user", "content": "back take from turtle"}, {"role": "assistant", "content": "hooks"}]))
+    assert events[0]["args"]["query"] == "back take from turtle what if they roll away"
