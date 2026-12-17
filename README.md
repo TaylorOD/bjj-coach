@@ -18,3 +18,12 @@ $env:BJJ_DATA = "C:\path\to\data"
 python scripts/transcribe.py --library "M:\bjj"
 python scripts/build_index.py
 ```
+
+## Searching
+
+`app/` is a small FastAPI server with a page to search from. Each search runs two ways at once, by meaning with the embeddings and by exact words with SQLite full text search, and the two lists get merged. If you name an instructor it only looks in their videos.
+
+```powershell
+pip install -r requirements.txt
+uvicorn app.main:app --port 8766
+```
