@@ -16,6 +16,7 @@ from . import config
 from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .index import Index
+from .store import Store
 
 state = {}
 
@@ -30,6 +31,7 @@ async def lifespan(app):
         state["tokens"] = Tokens(config.SECRET.encode() or secrets.token_bytes(32))
     state.setdefault("limiter", Limiter())
     (config.STATE_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
+    state.setdefault("store", Store(config.STATE_DIR))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     if "coach" not in state:
@@ -170,6 +172,39 @@ async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
             raise HTTPException(404, "couldnt get a frame from that video")
         tmp.replace(out)
     return FileResponse(out, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+class Save(BaseModel):
+    clip_id: int
+    note: str = Field(default="", max_length=2000)
+
+
+@app.get("/api/saved", dependencies=[Depends(logged_in)])
+def saved():
+    """Saved clips, newest first, each with its note."""
+    out = []
+    for clip, note, at in state["store"].saved():
+        try:
+            out.append({**index().clip(clip), "note": note, "saved_at": at})
+        except KeyError:  # the index was rebuilt and that clip is gone
+            continue
+    return out
+
+
+@app.post("/api/saved", dependencies=[Depends(logged_in)])
+def save(body: Save):
+    try:
+        index().clip(body.clip_id)
+    except KeyError:
+        raise HTTPException(404, "no clip with that id")
+    state["store"].save(body.clip_id, body.note.strip())
+    return {"ok": True}
+
+
+@app.post("/api/saved/{clip_id}/delete", dependencies=[Depends(logged_in)])
+def unsave(clip_id: int):
+    state["store"].unsave(clip_id)
+    return {"ok": True}
 
 
 class Message(BaseModel):

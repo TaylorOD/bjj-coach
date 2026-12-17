@@ -42,10 +42,8 @@ def test_mkv_needs_ffmpeg(client, library, monkeypatch, index):
 
 
 @pytest.fixture
-def state(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "STATE_DIR", tmp_path / "state")
-    (tmp_path / "state" / "thumbs").mkdir(parents=True)
-    return tmp_path / "state"
+def state(anon):
+    return config.STATE_DIR  # the app made it, under the test's tmp folder
 
 
 def test_thumbnail_made_once_then_kept(client, library, state, monkeypatch):

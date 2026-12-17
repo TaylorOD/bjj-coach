@@ -10,6 +10,8 @@ const wordsOf = q => (q.toLowerCase().match(/[a-z0-9']{3,}/g) || []).filter(w =>
 let busy = false, history = [];
 
 let token = localStorage.getItem('bjj_token') || '';
+// clip id to note, for every saved clip
+let saved = new Map();
 
 async function api(path, opts = {}) {
   const headers = {...(opts.headers || {}), ...(token ? {Authorization: 'Bearer ' + token} : {})};
@@ -95,14 +97,55 @@ function clipCards(hits, words, numbered) {
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
-      <div class="actions"><button class="play">Play</button><button class="more">More context</button></div>
+      <div class="actions"><button class="play">Play</button><button class="more">More context</button><button class="save"></button></div>
+      <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>
       <div class="ctx" hidden></div></div>`;
     d.prepend(thumbImg(h));
+    saveControls(d, h);
     d.querySelector('.play').onclick = () => play(h);
     d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
     box.append(d);
   });
   return box;
+}
+
+// the Save button and note box on a clip card
+function saveControls(card, hit) {
+  const btn = card.querySelector('.save'), note = card.querySelector('.noteIn');
+  const show = () => {
+    const on = saved.has(hit.id);
+    btn.textContent = on ? '\u2605 Saved' : '\u2606 Save';
+    btn.classList.toggle('on', on);
+    note.hidden = !on;
+    if (on && document.activeElement !== note) note.value = saved.get(hit.id);
+  };
+  btn.onclick = async () => {
+    if (saved.has(hit.id)) {
+      await api('/api/saved/' + hit.id + '/delete', {method: 'POST'});
+      saved.delete(hit.id);
+    } else {
+      await api('/api/saved', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({clip_id: hit.id})});
+      saved.set(hit.id, '');
+    }
+    show();
+    if (!note.hidden) note.focus();
+  };
+  note.onchange = async () => {
+    await api('/api/saved', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({clip_id: hit.id, note: note.value})});
+    saved.set(hit.id, note.value.trim());
+  };
+  note.oninput = () => { note.style.height = 'auto'; note.style.height = note.scrollHeight + 2 + 'px'; };
+  show();
+}
+
+async function showSaved() {
+  const list = await (await api('/api/saved')).json();
+  saved = new Map(list.map(c => [c.id, c.note]));
+  const bot = add(div('bot'));
+  bot.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
+  if (list.length) bot.append(clipCards(list, [], false));
+  bot.scrollIntoView({block: 'start'});
 }
 
 async function search(q) {
@@ -213,6 +256,7 @@ $('#newChat').onclick = () => {
   $('#q').focus();
 };
 
+$('#savedBtn').onclick = () => showSaved().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 $('#closePlayer').onclick = closePlayer;
 $('#player').onclick = e => { if (e.target.id === 'player') closePlayer(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#player').hidden) closePlayer(); });
@@ -244,5 +288,8 @@ $('#logout').onclick = () => {
   showLogin();
 };
 
-const start = () => api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model);
+const start = () => Promise.all([
+  api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model),
+  api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
+]);
 start().catch(() => {});

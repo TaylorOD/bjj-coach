@@ -48,7 +48,7 @@ HASH = None
 
 
 @pytest.fixture
-def anon(index, monkeypatch):
+def anon(index, monkeypatch, tmp_path):
     """A client that hasnt logged in."""
     global HASH
     from app import config
@@ -57,6 +57,7 @@ def anon(index, monkeypatch):
     HASH = HASH or hash_password(PASSWORD)
     monkeypatch.setattr(config, "PASSWORD_HASH", HASH)
     monkeypatch.setattr(config, "NO_LOGIN", False)
+    monkeypatch.setattr(config, "STATE_DIR", tmp_path / "state")
     main.state["index"] = index
     main.state["coach"] = Coach(index, None, "fake-model")
     with TestClient(main.app) as c:
