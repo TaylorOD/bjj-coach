@@ -44,3 +44,13 @@ It talks to anything with an OpenAI style API. On my PC I test it with qwen3 14b
 $env:BJJ_LLM_URL = "http://127.0.0.1:11434/v1"; $env:BJJ_LLM_MODEL = "qwen3-16k"
 uvicorn app.main:app --port 8766
 ```
+
+## The password
+
+The transcripts come from paid instructionals, so the coach is just for me. There is one password, and the server only keeps a scrypt hash of it. Make the hash with this, it asks for the password without showing it:
+
+```powershell
+python -m app.auth
+```
+
+Put the result in `BJJ_PASSWORD_HASH`, and a long random `BJJ_SECRET` to sign logins. Logging in gives a token that lasts 30 days. Wrong guesses are limited to 5 per address every 15 minutes and 30 an hour overall. The server wont start with no password unless you set `BJJ_NO_LOGIN=1`, which is only for trying it on your own PC.

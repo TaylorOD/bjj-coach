@@ -7,11 +7,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="login" hidden>
+  <form id="loginForm">
+    <h1>BJJ Coach</h1>
+    <p>A coach that has watched every instructional I own. It's private, so it needs a password.</p>
+    <input id="password" type="password" placeholder="password" autocomplete="current-password" required>
+    <button class="primary">Log in</button>
+    <div id="loginErr" class="err"></div>
+  </form>
+</div>
 <header><div class="wrap">
   <h1>BJJ Coach</h1>
   <span id="info"></span>
   <input id="only" placeholder="only in... (Danaher, Turtle)">
   <button id="newChat">New chat</button>
+  <button id="logout" title="Log out">Log out</button>
 </div></header>
 <div id="log"><div class="wrap" id="inner">
   <div class="hello"><b>Ask your coach anything.</b><br>

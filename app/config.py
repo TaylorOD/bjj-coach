@@ -18,3 +18,12 @@ LLM_MODEL = os.environ.get("BJJ_LLM_MODEL", "gpt-4.1-mini")
 LLM_API_KEY = os.environ.get("BJJ_LLM_KEY") or os.environ.get("OPENAI_API_KEY", "none")
 # extra request fields as JSON, like {"reasoning_effort": "none"} for a local model
 LLM_EXTRA = json.loads(os.environ.get("BJJ_LLM_EXTRA", "{}"))
+
+# the scrypt hash of the one password, made with: python -m app.auth
+PASSWORD_HASH = os.environ.get("BJJ_PASSWORD_HASH", "")
+# signs login tokens. set it so a restart doesnt log everyone out
+SECRET = os.environ.get("BJJ_SECRET", "")
+# only for trying it on my own PC. the server wont start without a password otherwise
+NO_LOGIN = os.environ.get("BJJ_NO_LOGIN") == "1"
+# behind a proxy like Tailscale Funnel the real address is in X-Forwarded-For
+TRUST_PROXY = os.environ.get("BJJ_TRUST_PROXY") == "1"

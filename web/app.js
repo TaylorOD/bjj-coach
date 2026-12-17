@@ -9,8 +9,12 @@ const STOP = ['the','and','for','from','with','how','what','when','you','your','
 const wordsOf = q => (q.toLowerCase().match(/[a-z0-9']{3,}/g) || []).filter(w => !STOP.includes(w));
 let busy = false, history = [];
 
+let token = localStorage.getItem('bjj_token') || '';
+
 async function api(path, opts = {}) {
-  const r = await fetch(API + path, opts);
+  const headers = {...(opts.headers || {}), ...(token ? {Authorization: 'Bearer ' + token} : {})};
+  const r = await fetch(API + path, {...opts, headers});
+  if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('log in first'); }
   if (!r.ok) {
     let msg = r.statusText;
     try { msg = (await r.json()).detail || msg; } catch {}
@@ -172,4 +176,32 @@ $('#newChat').onclick = () => {
   $('#q').focus();
 };
 
-api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model);
+function showLogin() {
+  $('#login').hidden = false;
+  $('#password').focus();
+}
+
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('#loginErr').textContent = '';
+  try {
+    const r = await api('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: $('#password').value})});
+    token = (await r.json()).token;
+    localStorage.setItem('bjj_token', token);
+    $('#password').value = '';
+    $('#login').hidden = true;
+    start();
+  } catch (err) {
+    $('#loginErr').textContent = err.message;
+  }
+};
+
+$('#logout').onclick = () => {
+  token = '';
+  localStorage.removeItem('bjj_token');
+  showLogin();
+};
+
+const start = () => api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model);
+start().catch(() => {});

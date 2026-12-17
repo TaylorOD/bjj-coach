@@ -43,11 +43,30 @@ def index():
     return FakeIndex()
 
 
+PASSWORD = "correct horse battery staple"
+HASH = None
+
+
 @pytest.fixture
-def client(index):
+def anon(index, monkeypatch):
+    """A client that hasnt logged in."""
+    global HASH
+    from app import config
     from app.agent import Coach
+    from app.auth import hash_password
+    HASH = HASH or hash_password(PASSWORD)
+    monkeypatch.setattr(config, "PASSWORD_HASH", HASH)
+    monkeypatch.setattr(config, "NO_LOGIN", False)
     main.state["index"] = index
     main.state["coach"] = Coach(index, None, "fake-model")
     with TestClient(main.app) as c:
         yield c
     main.state.clear()
+
+
+@pytest.fixture
+def client(anon):
+    """A client that has logged in."""
+    token = anon.post("/api/login", json={"password": PASSWORD}).json()["token"]
+    anon.headers["Authorization"] = f"Bearer {token}"
+    return anon

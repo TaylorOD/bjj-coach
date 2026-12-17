@@ -1,8 +1,9 @@
 """The BJJ Coach API and page."""
 import json
+import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from . import config
 from .agent import Coach
+from .auth import Limiter, Tokens, check_password
 from .index import Index
 
 state = {}
@@ -17,6 +19,13 @@ state = {}
 
 @asynccontextmanager
 async def lifespan(app):
+    if not config.PASSWORD_HASH and not config.NO_LOGIN:
+        raise RuntimeError("Set BJJ_PASSWORD_HASH (python -m app.auth makes one), or BJJ_NO_LOGIN=1 on your own PC")
+    if "tokens" not in state:
+        if not config.SECRET:
+            print("BJJ_SECRET isnt set, so logins wont survive a restart")
+        state["tokens"] = Tokens(config.SECRET.encode() or secrets.token_bytes(32))
+    state.setdefault("limiter", Limiter())
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     if "coach" not in state:
@@ -35,20 +44,51 @@ def index() -> Index:
     return state["index"]
 
 
-@app.get("/api/info")
+def address(request: Request) -> str:
+    if config.TRUST_PROXY and (fwd := request.headers.get("x-forwarded-for")):
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "?"
+
+
+def logged_in(request: Request):
+    """Every API route but login needs a token, in the Authorization header or as ?t= for video."""
+    if config.NO_LOGIN:
+        return
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else request.query_params.get("t", "")
+    if not state["tokens"].valid(token):
+        raise HTTPException(401, "log in first")
+
+
+class Login(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/login")
+def login(body: Login, request: Request):
+    addr, limiter = address(request), state["limiter"]
+    if limiter.blocked(addr):
+        raise HTTPException(429, "too many wrong passwords, try again later")
+    if config.NO_LOGIN or check_password(body.password, config.PASSWORD_HASH):
+        return {"token": state["tokens"].make()}
+    limiter.miss(addr)
+    raise HTTPException(401, "wrong password")
+
+
+@app.get("/api/info", dependencies=[Depends(logged_in)])
 def info():
     i = index()
     return {"videos": i.info["videos"], "windows": i.info["windows"], "built": i.info["built"],
             "model": state["coach"].model}
 
 
-@app.get("/api/search")
+@app.get("/api/search", dependencies=[Depends(logged_in)])
 def search(q: str = Query(..., min_length=1, max_length=300), only: str = Query("", max_length=100),
            n: int = Query(30, ge=1, le=60)):
     return index().search(q, only, n)
 
 
-@app.get("/api/context/{clip_id}")
+@app.get("/api/context/{clip_id}", dependencies=[Depends(logged_in)])
 def context(clip_id: int):
     try:
         return index().context(clip_id)
@@ -67,7 +107,7 @@ class Chat(BaseModel):
     only: str = Field(default="", max_length=100)
 
 
-@app.post("/api/chat")
+@app.post("/api/chat", dependencies=[Depends(logged_in)])
 def chat(body: Chat):
     """Streams one JSON object per line: each tool the coach uses, the clips, then the answer bit by bit."""
     coach = state["coach"]
