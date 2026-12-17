@@ -164,6 +164,10 @@ class Index:
             raise KeyError(cid)
         return self.describe(cid, *row)
 
+    def clip_video(self, cid):
+        """Which video a window is from, without a trip to the database."""
+        return int(self.chunk_video[cid])
+
     def context(self, cid, before=90, after=150):
         """The transcript lines around a window, each with its own time."""
         c = self.clip(cid)

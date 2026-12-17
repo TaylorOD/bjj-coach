@@ -69,6 +69,16 @@ Any clip can be saved with the Save button, and a saved clip gets a note box for
 
 ![saved clips with notes](docs/saved.jpg)
 
+## Browsing
+
+The home page has shelves of the best clips for each position, like closed guard or the back, so there's something to watch without knowing what to search for. Chips at the top filter by position and by kind, like submissions or escapes, and "only in" works there too.
+
+The shelves come from tags. `python -m app.tag` sends every other one minute window to the model in batches of 20 and keeps a position, a kind, a short title and a 1 to 5 score for how useful the clip is on its own. Only clips that score 4 or 5 make a shelf, with at most 2 from one instructional so it isnt all Gordon. The order shuffles a little each day.
+
+Tagging all 45,000 windows with gpt-4.1-mini costs a few dollars. It saves as it goes, so it can be stopped and run again. `--limit 400` tags a spread of 400 to try it first.
+
+![shelves of clips on the home page](docs/browse.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
@@ -83,5 +93,6 @@ The setup is in `deploy/`:
 2. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
 3. Paste `deploy/compose.yaml` into a TrueNAS custom app
 4. In the Tailscale app's shell, run `tailscale serve --bg 8766`
+5. In the coach app's shell, run `nohup python -m app.tag > /state/tag.log 2>&1 &` once to tag the clips
 
 ![the coach on the NAS over Tailscale](docs/tailnet.jpg)

@@ -28,10 +28,21 @@ class FakeIndex(Index):
     def search(self, q, only="", n=30):
         return [self.describe(7, 2, 60, 120, "get your hooks in from turtle")]
 
+    CLIPS = {
+        7: (2, 60, 120, "get your hooks in from turtle"),
+        8: (2, 600, 660, "roll them over with the seatbelt"),
+        9: (2, 900, 960, "the crab ride when they turtle up"),
+        10: (1, 30, 90, "stand up and get your grips"),
+        11: (3, 300, 360, "kimura from closed guard"),
+    }
+
     def clip(self, cid):
-        if cid != 7:
+        if cid not in self.CLIPS:
             raise KeyError(cid)
-        return self.describe(7, 2, 60, 120, "get your hooks in from turtle")
+        return self.describe(cid, *self.CLIPS[cid])
+
+    def clip_video(self, cid):
+        return self.CLIPS[cid][0] if cid in self.CLIPS else -1
 
     def context(self, cid, before=90, after=150):
         self.clip(cid)

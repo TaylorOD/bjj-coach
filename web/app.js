@@ -33,7 +33,7 @@ function highlight(text, words) {
 }
 
 function add(el) {
-  const hello = $('.hello'); if (hello) hello.remove();
+  for (const old of document.querySelectorAll('#inner .home, #inner .hello')) old.remove();
   $('#inner').append(el);
   $('#log').scrollTop = $('#log').scrollHeight;
   return el;
@@ -93,7 +93,7 @@ function clipCards(hits, words, numbered) {
   hits.forEach((h, i) => {
     const d = div('hit');
     d.dataset.n = i + 1;
-    d.innerHTML = `<div class="body"><div class="top">${numbered ? `<span class="num">${i + 1}</span>` : ''}<span class="course">${esc(h.course)}</span><span class="video">${esc(h.video)}</span>
+    d.innerHTML = `<div class="body"><div class="top">${h.title ? `<div class="tagTitle">${esc(cap(h.title))}<span>${esc(h.position)}, ${esc(h.kind)}</span></div>` : ''}${numbered ? `<span class="num">${i + 1}</span>` : ''}<span class="course">${esc(h.course)}</span><span class="video">${esc(h.video)}</span>
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
@@ -147,6 +147,57 @@ async function showSaved() {
   if (list.length) bot.append(clipCards(list, [], false));
   bot.scrollIntoView({block: 'start'});
 }
+
+// the home page: chips to filter by position and kind, and a shelf of the best clips for each position
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const filter = {position: '', kind: ''};
+
+async function showHome() {
+  const box = $('#inner .home .browse');
+  if (!box) return;
+  const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim()}))).json();
+  box.innerHTML = '';
+  if (!r.tagged) {
+    box.append(div('note center', 'Shelves of the best clips show up here once the clips are tagged.'));
+    return;
+  }
+  box.append(chips('position', r.counts.positions), chips('kind', r.counts.kinds));
+  if (r.shelves) r.shelves.forEach(s => box.append(shelf(s)));
+  else box.append(div('note', `${r.clips.length} clips, best first`), clipCards(r.clips, [], false));
+}
+
+function chips(key, counts) {
+  const row = div('chips');
+  const opts = [['', 0], ...Object.entries(counts).filter(([k, n]) => n || filter[key] === k)];
+  for (const [k, n] of opts) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (filter[key] === k ? ' on' : '');
+    b.textContent = k ? cap(k) : key === 'position' ? 'All positions' : 'Everything';
+    if (n) b.append(Object.assign(document.createElement('span'), {textContent: n}));
+    b.onclick = () => { filter[key] = k; showHome(); };
+    row.append(b);
+  }
+  return row;
+}
+
+function shelf(s) {
+  const d = div('shelf'), head = div('shelfHead'), row = div('row');
+  head.append(Object.assign(document.createElement('b'), {textContent: cap(s.position)}));
+  const all = Object.assign(document.createElement('button'), {className: 'link', textContent: 'See all'});
+  all.onclick = () => { filter.position = s.position; showHome().then(() => $('#log').scrollTop = 0); };
+  head.append(all);
+  for (const c of s.clips) {
+    const t = div('tile'), img = thumbImg(c);
+    img.onclick = null;
+    t.append(img, div('tileTitle', cap(c.title)), div('tileCourse', c.course));
+    t.onclick = () => play(c);
+    row.append(t);
+  }
+  d.append(head, row);
+  return d;
+}
+
+const HOME = $('#inner').innerHTML;
 
 async function search(q) {
   add(div('me', q));
@@ -252,10 +303,12 @@ $('#f').onsubmit = e => { e.preventDefault(); send(ask); };
 $('#searchBtn').onclick = () => send(search);
 $('#newChat').onclick = () => {
   history = [];
-  $('#inner').innerHTML = '<div class="hello"><b>New chat.</b><br>Ask your coach anything.</div>';
+  $('#inner').innerHTML = HOME;
+  showHome().catch(() => {});
   $('#q').focus();
 };
 
+$('#only').onchange = () => showHome().catch(() => {});
 $('#savedBtn').onclick = () => showSaved().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 $('#closePlayer').onclick = closePlayer;
 $('#player').onclick = e => { if (e.target.id === 'player') closePlayer(); };
@@ -291,5 +344,6 @@ $('#logout').onclick = () => {
 const start = () => Promise.all([
   api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model),
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
+  showHome(),
 ]);
 start().catch(() => {});
