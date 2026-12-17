@@ -58,3 +58,18 @@ Put the result in `BJJ_PASSWORD_HASH`, and a long random `BJJ_SECRET` to sign lo
 ## Watching the clips
 
 Every clip has a Play button, and clicking a number in an answer plays that clip too. It opens the video a few seconds before the spot. The server streams the file straight from the NAS so you can scrub around in mp4s. Most of the library is mp4, but for the mkv and ts files ffmpeg repackages them to mp4 on the fly without re-encoding, starting at the clip. Set `BJJ_VIDEOS` to wherever the videos are.
+
+## Running it on the NAS
+
+It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
+
+The image is built by GitHub Actions and pushed to `ghcr.io/taylorod/bjj_coach`. It has ffmpeg and the search model baked in, and it doesnt have any transcripts or videos. Those get mounted read only from the NAS.
+
+To get it on the internet without opening any ports on my router, a Tailscale container sits next to it and uses Funnel. That gives it a public https address like `https://bjj-coach.<tailnet>.ts.net`, and the app container shares its network so thats the only way in.
+
+The setup is in `deploy/`:
+
+1. Copy `transcripts/` and `search-index/` to the NAS
+2. Make a reusable auth key in Tailscale, and turn on HTTPS and Funnel for the tailnet
+3. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
+4. Paste `deploy/compose.yaml` into a TrueNAS custom app

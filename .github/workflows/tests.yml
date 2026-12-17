@@ -12,5 +12,5 @@ jobs:
         with:
           python-version: "3.12"
       # the tests use a fake index, so they dont need torch or the model
-      - run: pip install fastapi==0.168.2 numpy pytest httpx
+      - run: pip install fastapi==0.168.2 numpy openai pytest httpx
       - run: pytest -q
