@@ -231,6 +231,24 @@ function shelf(s) {
   return d;
 }
 
+// one clip a day, at the top of the home page
+async function showToday() {
+  const box = $('#inner .home .today');
+  if (!box) return;
+  const c = await (await api('/api/daily')).json();
+  box.innerHTML = '';
+  if (!c) return;
+  const d = div('todayCard'), img = thumbImg(c), body = div('todayBody');
+  body.innerHTML = `<div class="note">Today's clip, ${esc(c.why)}</div><b>${esc(cap(c.title))}</b>
+    <div class="note">${esc(c.course)}, ${stamp(c.start)}</div>
+    <div class="actions"><button class="primary play">Play</button><button class="save"></button></div>
+    <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>`;
+  body.querySelector('.play').onclick = () => play(c);
+  d.append(img, body);
+  saveControls(d, c);
+  box.append(d);
+}
+
 const HOME = $('#inner').innerHTML;
 
 // a study plan: the clips in order, each with why it's there, and Play all to go through them
@@ -386,6 +404,7 @@ $('#newChat').onclick = () => {
   history = [];
   $('#inner').innerHTML = HOME;
   showHome().catch(() => {});
+  showToday().catch(() => {});
   $('#q').focus();
 };
 
@@ -426,5 +445,6 @@ const start = () => Promise.all([
   api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model),
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
   showHome(),
+  showToday(),
 ]);
 start().catch(() => {});

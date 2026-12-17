@@ -17,6 +17,7 @@ from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .index import Index
 from .browse import Tags, browse
+from .daily import daily
 from .plans import make_plan
 from .store import Store
 
@@ -182,6 +183,12 @@ def browse_clips(position: str = Query("", max_length=40), kind: str = Query("",
                  only: str = Query("", max_length=100)):
     """Shelves of the best clips by position, or one list when a position or kind is picked."""
     return browse(state["tags"], index(), position, kind, only)
+
+
+@app.get("/api/daily", dependencies=[Depends(logged_in)])
+def daily_clip():
+    """Today's clip to study, or null until the clips are tagged."""
+    return daily(state["tags"], state["store"], index())
 
 
 class Save(BaseModel):

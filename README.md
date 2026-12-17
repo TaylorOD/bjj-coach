@@ -79,6 +79,12 @@ Tagging all 45,000 windows with gpt-4.1-mini costs a few dollars. It saves as it
 
 ![shelves of clips on the home page](docs/browse.jpg)
 
+## Today's clip
+
+The top of the home page has one clip to study each day. It's the same clip all day and a new one tomorrow. It leans toward the positions of clips I've saved, since that's what I'm working on, and still mixes in something else now and then. Saving it doesnt swap it for another one.
+
+![today's clip on the home page](docs/daily.jpg)
+
 ## Study plans
 
 Plan turns a topic into a playlist. The model writes a few searches that cover it from the basics to the counters, runs them, then picks 6 to 10 of the clips it found and puts them in the order to watch, with a line on why each one is there. It mixes instructors when they add something different.
