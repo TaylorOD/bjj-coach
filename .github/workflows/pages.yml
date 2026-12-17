@@ -1,9 +1,10 @@
 name: pages
-# puts web/ on taylordorsett.com/bjj_coach/, pointed at the API on the NAS
+# taylordorsett.com/bjj_coach/ just sends you to the coach on the NAS. The coach only answers
+# on my tailnet, and a public page calling a tailnet address gets blocked by chrome, so its a redirect
 on:
   push:
     branches: [main]
-    paths: ["web/**", .github/workflows/pages.yml]
+    paths: ["pages/**", .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,15 +21,15 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      # the Funnel address is a repo variable, Settings > Secrets and variables > Actions > Variables
-      - name: point the page at the NAS
+      # the tailnet address is a repo variable, Settings > Secrets and variables > Actions > Variables
+      - name: point the redirect at the NAS
         env:
           BJJ_API: ${{ vars.BJJ_API }}
         run: |
-          test -n "$BJJ_API" || { echo "set the BJJ_API repo variable to the Funnel address first"; exit 1; }
-          echo "window.BJJ_API = '${BJJ_API%/}';" > web/config.js
+          test -n "$BJJ_API" || { echo "set the BJJ_API repo variable to the tailnet address first"; exit 1; }
+          sed -i "s#__BJJ_API__#${BJJ_API%/}#g" pages/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: pages
       - id: deploy
         uses: actions/deploy-pages@v4
