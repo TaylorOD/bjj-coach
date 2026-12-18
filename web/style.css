@@ -297,3 +297,15 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .momentRow.here { background:var(--card); border-radius:8px; padding-left:8px; padding-right:8px }
 .momentRow .go:disabled { color:var(--soft) }
 .matchPage .note a { color:var(--accent) }
+.matchRows, .peopleOut { display:grid; gap:4px; margin:6px 0 12px }
+.matchRow { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; text-align:left; padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--line); width:100% }
+.matchRow .mrDate { color:var(--soft); font-size:13px; font-variant-numeric:tabular-nums; grid-row:span 2; align-self:center }
+.peopleOut .matchRow { grid-template-columns:1fr }
+.matchRow .mrTitle { font-weight:600 }
+.matchRow .mrMeta { color:var(--soft); font-size:13px }
+.matchRow .mrMeta:empty { display:none }
+.sectionHead { margin:14px 0 4px; font-weight:600; color:var(--ink) }
+.unclear { margin:6px 0 }
+.unclear summary { cursor:pointer }
+.personLink, .eventLink { font:inherit; color:inherit; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px }
+.eventLink { color:var(--soft) }
