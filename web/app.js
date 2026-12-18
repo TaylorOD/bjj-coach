@@ -186,6 +186,28 @@ function clipCards(hits, words, numbered) {
   return box;
 }
 
+// moments from real matches and short breakdowns, shown under the clips. they play on YouTube when there is a video
+async function examples(bot, q) {
+  let list = [];
+  try { list = await (await api('/api/examples?' + new URLSearchParams({q}))).json(); } catch { return; }
+  if (!list.length) return;
+  const box = div('examples');
+  box.append(div('exHead', 'From real matches and breakdowns'));
+  for (const h of list) {
+    const d = div('hit ex');
+    const tags = h.tags.filter(t => !['technique', 'concept', 'sequence'].includes(t)).slice(0, 4).map(t => '#' + t).join(' ');
+    d.innerHTML = `<div class="body"><div class="top"><span class="exKind">${esc(h.course)}</span>
+      ${h.youtube ? `<span class="time">${stamp(h.start)}</span>` : ''}</div>
+      <div class="exTitle">${esc(h.video)}</div>
+      ${h.text ? `<div class="text">${esc(h.text)}</div>` : ''}
+      ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
+      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
+    if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
+    box.append(d);
+  }
+  bot.append(box);
+}
+
 // the Save button and note box on a clip card
 function saveControls(card, hit) {
   const btn = card.querySelector('.save'), note = card.querySelector('.noteIn');
@@ -434,6 +456,7 @@ async function search(q) {
     api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value})).then(r => r.json()),
     markWords(q)]);
   bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, words, false));
+  await examples(bot, q);
 }
 
 function clipsSection(bot, hits, words) {
@@ -500,6 +523,7 @@ async function ask(q) {
   if (!hits.length) return;
   const words = await markWords(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
   const clips = clipsSection(bot, hits, words);
+  examples(bot, q);
   box.onclick = e => {
     const c = e.target.closest('.cite');
     if (!c) return;

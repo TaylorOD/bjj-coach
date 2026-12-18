@@ -18,6 +18,7 @@ from .auth import Limiter, Tokens, check_password
 from .terms import terms
 from .index import Index
 from .browse import Tags, browse
+from .examples import Examples
 from .daily import daily
 from .plans import make_plan
 from .store import Store
@@ -39,6 +40,7 @@ async def lifespan(app):
     state.setdefault("tags", Tags(config.STATE_DIR))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
+    state.setdefault("examples", Examples(config.DATA_DIR))
     if "coach" not in state:
         from openai import OpenAI
         client = OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY, timeout=120)
@@ -201,6 +203,12 @@ def browse_clips(position: str = Query("", max_length=40), kind: str = Query("",
 def daily_clip():
     """Today's clip to study, or null until the clips are tagged."""
     return daily(state["tags"], state["store"], index())
+
+
+@app.get("/api/examples", dependencies=[Depends(logged_in)])
+def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6, ge=1, le=20)):
+    """Times the move in the question happened in a real match, plus short breakdowns of it."""
+    return state["examples"].find(q, n)
 
 
 @app.get("/api/names", dependencies=[Depends(logged_in)])

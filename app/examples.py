@@ -1,0 +1,63 @@
+"""Moments from real matches and short breakdowns, from OutlierDB's public pages.
+
+The instructionals explain a move. These show it happening, so an answer about the kimura trap
+can come with a few times someone actually hit it in competition.
+"""
+import re
+import sqlite3
+from pathlib import Path
+
+from .terms import norm, terms
+
+STOP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
+        "their", "them", "does", "should", "can", "are", "about", "there", "then", "would", "do", "i", "my", "if",
+        "to", "a", "an", "of", "on", "in", "is", "it", "get", "finish", "hit", "set", "up"}
+
+
+class Examples:
+    def __init__(self, data_dir):
+        path = Path(data_dir) / "outlierdb" / "examples.sqlite"
+        self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False) if path.exists() else None
+
+    def count(self):
+        return self.db.execute("select count(*) from ex").fetchone()[0] if self.db else 0
+
+    def find(self, q, n=6, playable_first=True):
+        """Examples for a question. Every name of the moves in it counts, and the move names have to match,
+        so a question about the kimura doesnt come back with any old moment that says "arm"."""
+        if not self.db:
+            return []
+        q = terms().fix(q)
+        names = terms().names(q)
+        moves = [f'"{norm(x)}"' for x in names if norm(x)]
+        words = [w for w in re.findall(r"[a-z0-9']+", q.lower()) if w not in STOP and len(w) > 2]
+        if moves:  # must be about the move, the other words just rank
+            match = "(" + " OR ".join(moves) + ")" + (" AND (" + " OR ".join(words) + ")" if words else "")
+            fallback = " OR ".join(moves)
+        else:
+            match = fallback = " OR ".join(words)
+        if not match:
+            return []
+        sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? "
+               "order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
+              "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? order by bm25(ex_fts) limit ?"
+        cols = [d for d in ("id", "kind", "title", "who", "tags", "description", "youtube", "start", "end", "url")]
+        rows = []
+        for m in (match, fallback):
+            try:
+                rows = self.db.execute(sql, (m, n)).fetchall()
+            except sqlite3.OperationalError:
+                rows = []
+            if rows:
+                break
+        return [self._hit(dict(zip(cols, r))) for r in rows]
+
+    @staticmethod
+    def _hit(r):
+        """Shaped like a clip, so the page can show and play it the same way."""
+        seq = r["kind"] == "sequence"
+        return {"id": "x" + r["id"], "example": True, "kind": "match" if seq else "breakdown",
+                "course": "In competition" if seq else "Breakdown", "video": r["title"],
+                "who": r["who"], "tags": r["tags"].split(), "text": r["description"],
+                "type": "youtube" if r["youtube"] else "", "youtube": r["youtube"],
+                "start": r["start"] or 0, "end": r["end"] or (r["start"] or 0) + 60, "url": r["url"]}
