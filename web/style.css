@@ -337,3 +337,12 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .resultPick { display:flex; gap:8px }
 .resultPick .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
 .detailLine { display:block; font-size:13px; color:var(--soft); margin-top:2px }
+.compareBox { display:grid; gap:14px }
+@media (min-width: 900px) { .compareBox { grid-template-columns:1fr 1fr } }
+.comparePane { display:grid; gap:8px; align-content:start; min-width:0 }
+.compareHead { display:grid; gap:2px }
+.compareHead .note { font-size:13px }
+.compareMedia { aspect-ratio:16/9; background:#000; border-radius:12px; overflow:hidden }
+.compareMedia video, .compareMedia iframe { width:100%; height:100%; display:block; border:0 }
+.comparePane > .chip { justify-self:start }
+.likeText .sideBtn { justify-self:start; margin-top:4px; font-size:13px; padding:4px 10px }

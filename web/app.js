@@ -632,7 +632,8 @@ async function moreLike(body, h) {
 // the other side of a clip: a lesson's move in real matches, or a match moment's move in a lesson
 async function otherSide(body, h, head) {
   await clipList(body, 'pair', '/api/pair/' + encodeURIComponent(h.id) + '?' + new URLSearchParams({source: srcValue()}), head,
-    r => ({items: r.items, missing: r.missing, about: [r.moves.slice(0, 2).join(' and '), r.position && 'from ' + r.position].filter(Boolean).join(' ')}));
+    r => ({items: r.items, missing: r.missing, compareWith: h,
+      about: [r.moves.slice(0, 2).join(' and '), r.position && 'from ' + r.position].filter(Boolean).join(' ')}));
 }
 
 async function clipList(body, kind, url, head, shape) {
@@ -659,6 +660,11 @@ async function clipList(body, kind, url, head, shape) {
       ${x.why ? `<span class="exTags">${esc(x.why)}</span>` : ''}`;
     row.append(text);
     if (!x.youtube && x.outside) text.insertAdjacentHTML('beforeend', watchOn(x.outside));
+    if (got.compareWith && (x.youtube || !x.example)) {
+      const b = Object.assign(document.createElement('button'), {className: 'chip sideBtn', textContent: 'Side by side'});
+      b.onclick = e => { e.stopPropagation(); sideBySide(got.compareWith, x).catch(fail); };
+      text.append(b);
+    }
     row.onclick = e => {
       if (e.target.closest('a')) return;
       if (x.youtube || !x.example) play(x);
@@ -666,6 +672,49 @@ async function clipList(body, kind, url, head, shape) {
       else if (x.outside) window.open(x.outside.url, '_blank', 'noopener');
     };
     box.append(row);
+  }
+}
+
+// a lesson next to a match, each with its own replay. starting one pauses the other, so on a phone
+// (where they stack) only one plays at a time
+async function sideBySide(a, b) {
+  const lesson = a.example ? b : a, match = a.example ? a : b;
+  const box = add(div('bot compareBox'));
+  const panes = [];
+  for (const [label, hit] of [['Lesson', lesson], ['In competition', match]]) {
+    const pane = div('comparePane'), media = div('compareMedia'), head = div('compareHead');
+    head.innerHTML = `<span class="exKind">${label}</span><b>${esc(hit.chapter || (hit.title ? cap(hit.title) : hit.video))}</b>
+      <span class="note">${esc(hit.example ? matchLine(hit.game || {}) || stamp(hit.start) : hit.course + ', ' + stamp(hit.start))}</span>`;
+    const again = Object.assign(document.createElement('button'), {className: 'chip', textContent: 'Replay'});
+    pane.append(head, media, again);
+    box.append(pane);
+    panes.push({hit, media, again});
+  }
+  box.scrollIntoView({block: 'start'});
+  const pauseOthers = me => panes.forEach(p => p !== me && p.pause?.());
+  for (const p of panes) {
+    const from = Math.max(0, p.hit.start - leadIn);
+    if (p.hit.youtube) {
+      await ytApi();
+      const spot = div('');
+      p.media.append(spot);
+      const yt = new YT.Player(spot, {videoId: p.hit.youtube, host: 'https://www.youtube-nocookie.com',
+        playerVars: {start: Math.floor(from), playsinline: 1, rel: 0},
+        events: {onStateChange: e => { if (e.data === 1) pauseOthers(p); }}});
+      p.pause = () => yt.pauseVideo?.();
+      p.again.onclick = () => { pauseOthers(p); yt.seekTo(from, true); yt.playVideo(); };
+    } else {
+      const v = document.createElement('video');
+      v.controls = true; v.playsInline = true; v.preload = 'metadata';
+      p.media.append(v);
+      loadClip(v, p.hit, undefined, false);
+      v.onplay = () => pauseOthers(p);
+      p.pause = () => v.pause();
+      p.again.onclick = () => {
+        pauseOthers(p);
+        if (DIRECT.includes(p.hit.type)) { v.currentTime = from; v.play().catch(() => {}); } else loadClip(v, p.hit);
+      };
+    }
   }
 }
 
