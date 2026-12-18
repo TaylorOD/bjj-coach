@@ -249,7 +249,15 @@ def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6
     where, what = split_source(source)
     if where == "mine":
         return []
-    return state["examples"].find(q, n, kind={"match": "sequence", "lesson": "resource"}.get(what, ""), filters=f)
+    hits = state["examples"].find(q, n, kind={"match": "sequence", "lesson": "resource"}.get(what, ""), filters=f)
+    for h in hits:
+        # a breakdown of a course I own plays from my copy, at the same moment
+        if own := h.pop("owned", None):
+            try:
+                h["mine"] = index().locate(own["rel"], own["start"])
+            except KeyError:
+                pass
+    return hits
 
 
 @app.get("/api/matches/{match_id}", dependencies=[Depends(logged_in)])
