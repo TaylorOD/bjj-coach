@@ -14,19 +14,33 @@ class Store:
         with self.lock, self.db:
             self.db.execute("create table if not exists saved "
                             "(clip integer primary key, note text not null default '', saved_at real not null)")
+            # the video and time too, so a saved clip can be found again after the index is rebuilt
+            cols = {r[1] for r in self.db.execute("pragma table_info(saved)")}
+            if "rel" not in cols:
+                self.db.execute("alter table saved add column rel text")
+                self.db.execute("alter table saved add column start real")
             self.db.execute("create table if not exists plans (id integer primary key autoincrement, "
                             "title text not null, topic text not null, steps text not null, made_at real not null)")
 
     def saved(self):
-        """Saved clips, newest first, as (clip id, note, saved at)."""
+        """Saved clips, newest first, as (clip id, note, saved at, video path, start)."""
         with self.lock:
-            return self.db.execute("select clip, note, saved_at from saved order by saved_at desc").fetchall()
+            return self.db.execute("select clip, note, saved_at, rel, start from saved order by saved_at desc").fetchall()
 
-    def save(self, clip, note=""):
+    def save(self, clip, note="", rel=None, start=None):
         """Saves a clip, or changes its note if it's saved already."""
         with self.lock, self.db:
-            self.db.execute("insert into saved (clip, note, saved_at) values (?, ?, ?) "
-                            "on conflict(clip) do update set note=excluded.note", (clip, note, time.time()))
+            self.db.execute("insert into saved (clip, note, saved_at, rel, start) values (?, ?, ?, ?, ?) "
+                            "on conflict(clip) do update set note=excluded.note, "
+                            "rel=coalesce(excluded.rel, rel), start=coalesce(excluded.start, start)",
+                            (clip, note, time.time(), rel, start))
+
+    def moved(self, old, new, rel, start):
+        """A saved clip has a new window id after a rebuild."""
+        with self.lock, self.db:
+            if old != new and not self.db.execute("select 1 from saved where clip=?", (new,)).fetchone():
+                self.db.execute("update saved set clip=? where clip=?", (new, old))
+            self.db.execute("update saved set rel=?, start=? where clip=?", (rel, start, new))
 
     def unsave(self, clip):
         with self.lock, self.db:
