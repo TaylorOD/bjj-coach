@@ -1684,7 +1684,6 @@ $('#logout').onclick = () => {
 };
 
 const start = () => Promise.all([
-  api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model),
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
   api('/api/voice').then(r => r.json()).then(v => { voices = new Set(v.items); voiceTo = v.to; }).catch(() => {}),
   showHome(),
