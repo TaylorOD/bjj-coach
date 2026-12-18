@@ -5,6 +5,9 @@ but the match page does, so a sequence gets its video from the match with the sa
 Resources are breakdowns and lessons, and carry their own video and start time.
 
     python scripts/build_examples.py
+
+If the full export is there (outlierdb/export/matches.jsonl, every match with all its clips, notes and
+times) that gets used, since its better than the pages. Otherwise it falls back to pages.jsonl.
 """
 import json
 import os
@@ -35,6 +38,47 @@ def tag_words(tags):
     return " ".join(dict.fromkeys(out))
 
 
+SCHEMA = """
+    create table ex (id text primary key, kind text, title text, who text, tags text, description text,
+                     youtube text, start integer, end integer, url text);
+    create virtual table ex_fts using fts5(title, who, tags, words, description, content='');
+"""
+
+
+def add(db, row, tags):
+    db.execute("insert or ignore into ex values (?,?,?,?,?,?,?,?,?,?)", row)
+    if db.execute("select changes()").fetchone()[0]:
+        db.execute("insert into ex_fts (rowid, title, who, tags, words, description) values (last_insert_rowid(),?,?,?,?,?)",
+                   (row[2], row[3], " ".join(tags), tag_words(tags), row[5]))
+        return 1
+    return 0
+
+
+def build_export(matches, out):
+    """Each match carries its video and every clip in it, so no title guessing is needed."""
+    out.unlink(missing_ok=True)
+    db = sqlite3.connect(out)
+    db.executescript(SCHEMA)
+    n = 0
+    for line in matches.open(encoding="utf-8"):
+        if not line.strip():
+            continue
+        m = json.loads(line)
+        yt = m.get("videoId") or "" if "youtu" in (m.get("videoURL") or "") else ""
+        match = m.get("footageType") == "Competition"
+        who = m["title"] if match else (m.get("instructor") or "")
+        for c in m.get("clips") or []:
+            tags = [t for t in c.get("hashtags") or [] if t not in ("resource", "technique")]
+            start = c.get("startingTimestamp")
+            end = c.get("endingTimestamp") or (start + 60 if start is not None else None)
+            note = (c.get("note") or "").rstrip("\u2026 ").strip()
+            n += add(db, (c["id"], "sequence" if match else "resource", m["title"], who, " ".join(tags), note,
+                          yt, start, end, c.get("url") or m.get("url")), tags)
+    db.commit()
+    playable = db.execute("select count(*) from ex where youtube != ''").fetchone()[0]
+    print(f"{n} examples, {playable} with a video to play")
+
+
 def build(pages, out):
     rows = [json.loads(l) for l in pages.open(encoding="utf-8") if l.strip()]
     matches = {}
@@ -45,11 +89,7 @@ def build(pages, out):
 
     out.unlink(missing_ok=True)
     db = sqlite3.connect(out)
-    db.executescript("""
-        create table ex (id text primary key, kind text, title text, who text, tags text, description text,
-                         youtube text, start integer, end integer, url text);
-        create virtual table ex_fts using fts5(title, who, tags, words, description, content='');
-    """)
+    db.executescript(SCHEMA)
     n = 0
     for r in rows:
         if r["kind"] == "match":
@@ -79,4 +119,8 @@ def build(pages, out):
 
 
 if __name__ == "__main__":
-    build(DATA / "pages.jsonl", DATA / "examples.sqlite")
+    export = DATA / "export" / "matches.jsonl"
+    if export.exists():
+        build_export(export, DATA / "examples.sqlite")
+    else:
+        build(DATA / "pages.jsonl", DATA / "examples.sqlite")
