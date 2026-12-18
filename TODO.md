@@ -9,15 +9,12 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 4. New copies of the 3 damaged videos in needs-new-copy.md
 
 ## Public videos
-5. Keep the YouTube caption pull going. About 55 so far and YouTube makes it wait an hour at a time. Every paid instructional already has a Whisper transcript, this is only for public YouTube videos
-6. Add the YouTube videos from OutlierDB's breakdowns to the front of the caption queue
+5. Keep the YouTube caption pull going. It takes turns across channels and waits out YouTube's limits on its own. Check youtube-fetch.log now and then. Every paid instructional already has a Whisper transcript, this is only for public YouTube videos
 7. After a good batch comes in, rebuild the index, copy it to the NAS and tag the new clips
-8. B Team is on the channel list but near the end, so check it actually gets pulled
 
 ## Tags
 9. One tag list for everything: the OutlierDB technique tags in bjj-transcripts/outlierdb/tags.txt. scripts/lesson_tags.py maps lesson chapters onto it in lesson-tags.sqlite, and the coach's evidence already reads it. Run the scan on all chapters once the chapter batch is done, then copy lesson-tags.sqlite to the NAS next to lessons.sqlite
 10. Pull the lesson tags into Techniques together and search too, so lessons and matches show up under the same tag
-11. Athletes, events, years, weight classes and belts as filters in Together and search, not as tags
 12. Retire the old tagger (position, kind, title and the 1 to 5 score). The tagcheck fix file in bjj-transcripts/tagcheck gets dropped with it
 
 ## Later if useful
@@ -31,6 +28,8 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 
 ## Done
 
+* Athlete, event, year, gi, weight and belt filters in Together and search
+* The caption pull starts with OutlierDB's breakdown videos and takes turns across channels, so B Team gets pulled too
 * Breakdowns of paid courses I own play from my copy at the same moment (215 of them), and the rest are listed in docs/courses-to-buy.md
 * Light and dark switch by Log out, belt logo next to the title, and wider pages on tablets and desktops
 * Techniques together uses every OutlierDB tag as is, not just the move names we knew
