@@ -3,10 +3,8 @@
 The big question: can I watch somebody teach a foot sweep, see it happen in competition, and save both for Tuesday?
 
 ## Now
-1. Get the full OutlierDB export from the other chat (6,358 records, 35,517 clips, 3,884 YouTube videos) onto the PC, build examples.sqlite from it, copy it to the NAS data folder and restart the app. Then stop the slow page pull
-2. Resources that point at paid instructionals (no YouTube link) name the course and timestamp, so link them to videos in my library when I own them
-
-3. Match examples show the same video over and over, like one foot sweep breakdown 5 times. Show each video once
+1. Resources that point at paid instructionals (no YouTube link) name the course and timestamp, so link them to videos in my library when I own them
+2. Match examples show the same video over and over, like one foot sweep breakdown 5 times. Show each video once
 
 ## Waiting on Taylor
 4. New copies of the 3 damaged videos in needs-new-copy.md
