@@ -15,8 +15,8 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 8. B Team is on the channel list but near the end, so check it actually gets pulled
 
 ## Tags
-9. One tag list for everything: the OutlierDB technique tags in bjj-transcripts/outlierdb/tags.txt. Codex is retagging the 7,687 lesson chapters in lessons.sqlite from that list, then new chapters get tagged from it too
-10. When Codex is done, pull the chapter tags into Techniques together and search so lessons and matches show up under the same tag
+9. One tag list for everything: the OutlierDB technique tags in bjj-transcripts/outlierdb/tags.txt. scripts/lesson_tags.py maps lesson chapters onto it in lesson-tags.sqlite, and the coach's evidence already reads it. Run the scan on all chapters once the chapter batch is done, then copy lesson-tags.sqlite to the NAS next to lessons.sqlite
+10. Pull the lesson tags into Techniques together and search too, so lessons and matches show up under the same tag
 11. Athletes, events, years, weight classes and belts as filters in Together and search, not as tags
 12. Retire the old tagger (position, kind, title and the 1 to 5 score). The tagcheck fix file in bjj-transcripts/tagcheck gets dropped with it
 
