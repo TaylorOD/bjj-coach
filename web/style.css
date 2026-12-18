@@ -371,3 +371,20 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .voiceRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px }
 .voiceRow .link { padding:0; font-size:14px }
 .momentRow .voice { flex-basis:100% }
+.logBox { display:grid; gap:8px; margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; grid-column:1 / -1 }
+.logChips { display:flex; flex-wrap:wrap; gap:8px }
+.logChips .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
+.failedIn { width:100%; font:inherit; font-size:16px; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical }
+.logRow { display:flex; align-items:center; gap:12px }
+.momentLog { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px }
+.momentLog .logBtn { font-size:14px }
+.momentLog .logBox { flex-basis:100% }
+.logDay { margin:16px 0 6px; font-weight:600; color:var(--soft); font-size:14px }
+.logEntry { display:grid; grid-template-columns:112px 1fr; gap:10px; padding:10px 0; border-top:1px solid var(--line) }
+.logEntry .thumb { width:112px; height:63px }
+.logText { min-width:0; display:grid; gap:2px; align-content:start }
+.logText b { overflow-wrap:anywhere }
+.logTag { justify-self:start; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; background:var(--card); border:1px solid var(--line) }
+.logEntry.tried .logTag { color:#7fd08a; border-color:#7fd08a55 }
+.logEntry.revisit .logTag { color:#f0b45a; border-color:#f0b45a55 }
+.failed { color:var(--ink); font-size:14px }

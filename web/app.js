@@ -236,6 +236,7 @@ function clipCards(hits, words, numbered) {
       if (h.chapter) d.querySelector('.video').textContent = h.chapter;
     } else {
       saveControls(d, h);
+      logButton(d.querySelector('.actions'), 'c' + h.id, d.querySelector('.actions'));
       d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
     d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
     d.querySelector('.pairBtn').onclick = () => otherSide(d.querySelector('.body'), h, 'Same move in competition');
@@ -744,6 +745,81 @@ function detailLine(m) {
 }
 
 // things that broke: my YouTube links that went away and saved clips we cant find. notes are never dropped
+// the practice log: watched, tried in training, or revisit, with what failed
+const LOG_WORDS = {watched: 'Watched', tried: 'Tried it', revisit: 'Revisit'};
+
+function logBox(item, done) {
+  const box = div('logBox');
+  let status = '';
+  box.innerHTML = `<div class="logChips">${Object.entries(LOG_WORDS).map(([k, v]) => `<button class="chip" data-s="${k}">${v}</button>`).join('')}</div>
+    <textarea class="failedIn" rows="2" placeholder="what failed, like: lost the underhook when he came up" hidden></textarea>
+    <div class="logRow"><button class="primary logSave" disabled>Log it</button><span class="note"></span></div>`;
+  const failed = box.querySelector('.failedIn'), save = box.querySelector('.logSave');
+  box.querySelectorAll('.logChips .chip').forEach(c => c.onclick = () => {
+    status = c.dataset.s;
+    box.querySelectorAll('.logChips .chip').forEach(x => x.classList.toggle('on', x === c));
+    failed.hidden = status === 'watched';
+    save.disabled = false;
+    if (!failed.hidden) failed.focus();
+  });
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      await api('/api/log', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({item, status, failed: failed.hidden ? '' : failed.value})});
+      box.innerHTML = `<div class="note">Logged: ${LOG_WORDS[status]}${!failed.hidden && failed.value.trim() ? ', ' + esc(failed.value.trim()) : ''}</div>`;
+      done && done(status);
+    } catch (x) { save.disabled = false; box.querySelector('.logRow .note').textContent = x.message; }
+  };
+  return box;
+}
+
+function logButton(host, item, after) {
+  const b = Object.assign(document.createElement('button'), {className: 'logBtn', textContent: 'Log'});
+  b.onclick = () => {
+    const old = after.parentNode.querySelector(':scope > .logBox');
+    if (old) { old.remove(); return; }
+    after.after(logBox(item, () => b.textContent = 'Logged'));
+  };
+  host.append(b);
+  return b;
+}
+
+async function showLog() {
+  const bot = add(div('bot practice'));
+  bot.append(div('sectionHead', 'Practice log'));
+  const body = div('');
+  bot.append(body);
+  bot.scrollIntoView({block: 'start'});
+  const list = await (await api('/api/log')).json();
+  if (!list.length) {
+    body.append(div('note', 'Nothing logged yet. Tap Log on any clip or one of your moments after you watch it or try it in training.'));
+    return;
+  }
+  const tally = s => list.filter(e => e.status === s).length;
+  body.append(div('note', `Last 60 days: ${tally('watched')} watched, ${tally('tried')} tried in training, ${tally('revisit')} to revisit`));
+  let day = '';
+  for (const e of list) {
+    const d = new Date(e.at * 1000).toLocaleDateString(undefined, {weekday: 'long', month: 'short', day: 'numeric'});
+    if (d !== day) { body.append(div('logDay', d)); day = d; }
+    const c = e.clip, row = div('logEntry ' + e.status), img = thumbImg(c);
+    const title = c.mine ? c.video : (c.title ? cap(c.title) : c.video);
+    const text = div('logText');
+    text.innerHTML = `<span class="logTag">${LOG_WORDS[e.status]}</span><b>${esc(title)}</b>
+      ${e.failed ? `<div class="failed">Failed: ${esc(e.failed)}</div>` : ''}
+      <div class="note">${c.mine ? 'Your moment, ' : esc(c.course) + ', '}${stamp(Math.floor(c.start))}</div>`;
+    const tools = div('folderTools');
+    const again = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Log again'});
+    again.onclick = () => { const o = row.querySelector('.logBox'); o ? o.remove() : text.append(logBox(c.item, () => {})); };
+    const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete'});
+    del.onclick = async () => { await api(`/api/log/${e.id}/delete`, {method: 'POST'}); row.remove(); };
+    tools.append(again, del);
+    text.append(tools);
+    row.append(img, text);
+    body.append(row);
+  }
+}
+
 async function showFixes() {
   const bot = add(div('bot fixes'));
   bot.append(div('sectionHead', 'Fix list'));
@@ -1205,6 +1281,9 @@ async function openSource(box, src, at) {
         <span class="momentText">${esc(m.note || (detailLine(m) ? '' : 'no note'))}${detailLine(m) ? `<span class="detailLine">${esc(detailLine(m))}</span>` : ''}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
         <button class="link edit">Edit</button><button class="link del">Delete</button>
         <select class="toFolder"><option value="">Add to folder</option></select>`;
+      const logAt = div('momentLog');
+      row.append(logAt);
+      logButton(logAt, m.id, logAt);
       row.append(voiceBox(m.id, async text => {
         await post('/api/moments/' + m.id, {note: (m.note ? m.note + ' ' : '') + text});
         drawList();
@@ -1237,6 +1316,7 @@ document.addEventListener('click', e => {
   if (idea) { $('#q').value = idea.textContent; setMode('ask'); send(ask); }
   if (e.target.id === 'peopleBtn') showPeople().catch(fail);
   if (e.target.id === 'fixBtn') showFixes().catch(fail);
+  if (e.target.id === 'logBtn') showLog().catch(fail);
   if (e.target.id === 'linkBtn') showLinks().catch(err => add(div('err', 'that didnt work: ' + err.message)));
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
