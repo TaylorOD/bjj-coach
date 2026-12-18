@@ -539,6 +539,66 @@ async function showLinks(url) {
   if (url) { f.url.value = url; f.requestSubmit(); } else f.url.focus();
 }
 
+// things that broke: my YouTube links that went away and saved clips we cant find. notes are never dropped
+async function showFixes() {
+  const bot = add(div('bot fixes'));
+  bot.append(div('sectionHead', 'Fix list'));
+  const body = div('');
+  bot.append(body);
+  bot.scrollIntoView({block: 'start'});
+  drawFixes(body, await (await api('/api/fixes')).json());
+}
+
+function drawFixes(box, f) {
+  box.innerHTML = '';
+  const head = div('fixHead');
+  const when = f.checked_at ? 'checked ' + new Date(f.checked_at * 1000).toLocaleDateString() : 'not checked yet';
+  head.innerHTML = `<span class="note">${f.links} YouTube ${f.links === 1 ? 'link' : 'links'}, ${esc(when)}</span>`;
+  if (f.links) {
+    const b = Object.assign(document.createElement('button'), {className: 'chip', textContent: 'Check links'});
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = 'Checking...';
+      try { drawFixes(box, await (await api('/api/fixes/check', {method: 'POST'})).json()); }
+      catch (x) { b.disabled = false; b.textContent = 'Check links'; box.append(div('err', x.message)); }
+    };
+    head.append(b);
+  }
+  box.append(head);
+  if (!f.gone.length && !f.lost.length) { box.append(div('note fixEmpty', 'Nothing to fix.')); return; }
+  if (f.gone.length) box.append(div('note sectionHead', 'Videos that went away'));
+  for (const s of f.gone) {
+    const row = div('fixRow');
+    row.innerHTML = `<b>${esc(s.title || s.key)}</b>
+      <span class="note">removed or made private on YouTube. ${s.moments} ${s.moments === 1 ? 'moment' : 'moments'} with notes kept</span>
+      <form class="linkForm"><input name="url" inputmode="url" autocomplete="off" placeholder="paste a new link for it" required><button class="primary">Fix</button></form>`;
+    const form = row.querySelector('form'), err = div('err');
+    form.onsubmit = async e => {
+      e.preventDefault();
+      try {
+        await api(`/api/sources/${s.id}/relink`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({url: form.url.value.trim()})});
+        drawFixes(box, await (await api('/api/fixes')).json());
+      } catch (x) { err.textContent = x.message; }
+    };
+    row.append(err);
+    box.append(row);
+  }
+  if (f.lost.length) box.append(div('note sectionHead', 'Saved clips we cant find'));
+  for (const c of f.lost) {
+    const row = div('fixRow');
+    row.innerHTML = `<b>${esc(c.video || 'a clip')}${c.start != null ? ', ' + stamp(c.start) : ''}</b>
+      <span class="note">${esc(c.why)}</span>
+      ${c.note ? `<div class="fixNote">${esc(c.note)}</div>` : ''}
+      <div class="actions"><button class="drop">Remove it</button></div>`;
+    row.querySelector('.drop').onclick = async () => {
+      if (c.note && !confirm('Remove this saved clip and its note?')) return;
+      await api(`/api/saved/${c.clip}/delete`, {method: 'POST'});
+      drawFixes(box, await (await api('/api/fixes')).json());
+    };
+    box.append(row);
+  }
+}
+
 async function listSources(box, out) {
   const list = await (await api('/api/sources')).json();
   box.innerHTML = '';
@@ -847,6 +907,7 @@ document.addEventListener('click', e => {
   const idea = e.target.closest('.idea');
   if (idea) { $('#q').value = idea.textContent; setMode('ask'); send(ask); }
   if (e.target.id === 'peopleBtn') showPeople().catch(fail);
+  if (e.target.id === 'fixBtn') showFixes().catch(fail);
   if (e.target.id === 'linkBtn') showLinks().catch(err => add(div('err', 'that didnt work: ' + err.message)));
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
