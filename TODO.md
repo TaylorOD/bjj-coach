@@ -15,8 +15,10 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 8. B Team is on the channel list but near the end, so check it actually gets pulled
 
 ## Tags
-9. The spot check of 500 clips found about 3 in 10 with a wrong position, kind or title, over half the titles longer than 6 words, and 91% scored 4 or 5. Fix the prompt first: guard retention goes to the bottom player's guard, other is a last resort, ignore the course name, a hard 6 word limit and example clips for each score. Then try it on the same 500 before retagging all 45k
-10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. It and the report are in bjj-transcripts/tagcheck. Apply it to the live tags with the app stopped, or skip it if we retag
+9. One tag list for everything: the OutlierDB technique tags in bjj-transcripts/outlierdb/tags.txt. Codex is retagging the 7,687 lesson chapters in lessons.sqlite from that list, then new chapters get tagged from it too
+10. When Codex is done, pull the chapter tags into Techniques together and search so lessons and matches show up under the same tag
+11. Athletes, events, years, weight classes and belts as filters in Together and search, not as tags
+12. Retire the old tagger (position, kind, title and the 1 to 5 score). The tagcheck fix file in bjj-transcripts/tagcheck gets dropped with it
 
 ## Later if useful
 37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it. This starts with you marking moments on a few silent clips
@@ -27,10 +29,9 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 ## First release check
 Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
 
-## Small stuff
-40. Shut off the local test server on the PC when we're done testing
-
 ## Done
+* Light and dark switch by Log out, belt logo next to the title, and wider pages on tablets and desktops
+* Techniques together uses every OutlierDB tag as is, not just the move names we knew
 * Import a local OutlierDB JSON with a preview first, keyed on its ids, with review and undo per import
 * Watch on links for paid and outside videos that name the provider and the time, and a Fix list for dead links and lost saved clips
 * Richer tags on your own moments: start and end position, moves, the reaction, attempt or finish
