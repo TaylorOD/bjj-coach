@@ -16,11 +16,13 @@ async function markWords(q) {
 }
 
 // on a phone the filters and log out sit behind one button
-$('#menuBtn').onclick = () => $('#menuBtn').setAttribute('aria-expanded', document.body.classList.toggle('menuOpen'));
+// the side menu, like a chat app
+const drawer = open => { $('#drawer').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', open); };
+$('#menuBtn').onclick = () => drawer($('#drawer').hidden);
+$('#drawer').onclick = e => { if (e.target.id === 'drawer' || e.target.closest('.item')) drawer(false); };
 const filtered = () => $('#menuBtn').classList.toggle('on', !!($('#source').value || $('#only').value.trim()));
 $('#source').addEventListener('change', filtered);
 $('#only').addEventListener('input', filtered);
-if (matchMedia('(max-width:600px)').matches) $('#q').placeholder = 'Ask about any move or position';
 
 let token = localStorage.getItem('bjj_token') || '';
 // clip id to note, for every saved clip
@@ -373,6 +375,8 @@ function side(name, hits, words) {
 }
 
 document.addEventListener('click', e => {
+  const idea = e.target.closest('.idea');
+  if (idea) { $('#q').value = idea.textContent; setMode('ask'); send(ask); }
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
 
@@ -524,11 +528,18 @@ async function send(fn) {
 function grow() { const t = $('#q'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; }
 $('#q').oninput = grow;
 $('#q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#f').requestSubmit(); } };
-$('#f').onsubmit = e => { e.preventDefault(); send(ask); };
-$('#searchBtn').onclick = () => send(search);
-$('#planBtn').onclick = () => send(makePlan);
+// Ask, Search or Plan, picked under the box. Enter sends with whichever is on
+let mode = 'ask';
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#q').placeholder = {ask: 'Ask about any move or position', search: 'Search the clips for...', plan: 'Make a study plan for...'}[m];
+}
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { setMode(b.dataset.mode); $('#q').focus(); });
+$('#f').onsubmit = e => { e.preventDefault(); send({ask, search, plan: makePlan}[mode]); };
 $('#prevStep').onclick = () => queue && playStep(queue.i - 1);
 $('#nextStep').onclick = () => queue && playStep(queue.i + 1);
+$('#newChat2').onclick = () => $('#newChat').click();
 $('#newChat').onclick = () => {
   history = [];
   $('#inner').innerHTML = HOME;
