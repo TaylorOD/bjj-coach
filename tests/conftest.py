@@ -27,7 +27,7 @@ class FakeIndex(Index):
         self.people = self._people()
         self.info = {"videos": 4, "windows": 10, "built": "2026-12-17 09:16"}
 
-    def search(self, q, only="", n=30):
+    def search(self, q, only="", n=30, source=""):
         return [self.describe(7, 2, 60, 120, "get your hooks in from turtle")]
 
     CLIPS = {

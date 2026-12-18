@@ -47,8 +47,10 @@ def pick(rows, index, n, per_course, seed):
     return out
 
 
-def browse(tags, index, position="", kind="", only="", today=None):
+def browse(tags, index, position="", kind="", only="", today=None, source=""):
     rows = tags.rows()
+    if (vids := index.from_source(source)) is not None:
+        rows = [r for r in rows if index.clip_video(r[0]) in vids]
     if only:
         vids = index.videos_matching(only)
         rows = [r for r in rows if index.clip_video(r[0]) in vids]

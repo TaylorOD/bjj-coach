@@ -5,7 +5,7 @@ def test_people_most_videos_first(client):
 
 def test_compare_searches_each_instructor(client, index, monkeypatch):
     seen = []
-    monkeypatch.setattr(type(index), "search", lambda self, q, only="", n=30: seen.append((q, only, n)) or [])
+    monkeypatch.setattr(type(index), "search", lambda self, q, only="", n=30, source="": seen.append((q, only, n)) or [])
     r = client.get("/api/compare", params={"topic": "turtle", "a": "Gordon Ryan", "b": "Craig Jones"}).json()
     assert r == {"Gordon Ryan": [], "Craig Jones": []}
     assert seen == [("turtle", "Gordon Ryan", 6), ("turtle", "Craig Jones", 6)]

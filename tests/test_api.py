@@ -26,7 +26,7 @@ def test_chat_streams_lines(client):
     class Coach:
         model = "fake"
 
-        def answer(self, q, history, only):
+        def answer(self, q, history, only, source=""):
             yield {"tool": "search_clips", "args": {"query": q}}
             yield {"text": "hi"}
 
@@ -50,3 +50,14 @@ def test_public_clips_play_on_youtube(index):
 
 def test_public_videos_have_no_file(client):
     assert client.get("/api/video/5").status_code == 404
+
+
+def test_from_source(index):
+    assert index.from_source("youtube") == {5}
+    assert index.from_source("mine") == {1, 2, 3, 4}
+    assert index.from_source("") is None
+
+
+def test_search_source_is_checked(client):
+    assert client.get("/api/search", params={"q": "turtle", "source": "tiktok"}).status_code == 422
+    assert client.get("/api/search", params={"q": "turtle", "source": "mine"}).status_code == 200

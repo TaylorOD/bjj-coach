@@ -64,11 +64,11 @@ class Coach:
 
     # tools
 
-    def run_tool(self, name, args, clips):
+    def run_tool(self, name, args, clips, source=""):
         """Runs one tool and returns the text the model sees."""
         if name == "search_clips":
             k = max(3, min(int(args.get("top_k") or 8), 12))
-            hits = self.index.search(str(args.get("query", ""))[:300], str(args.get("instructor") or "")[:100], k)
+            hits = self.index.search(str(args.get("query", ""))[:300], str(args.get("instructor") or "")[:100], k, source)
             known = {c["id"]: n for n, c in enumerate(clips, 1)}
             lines = []
             for h in hits:
@@ -98,7 +98,7 @@ class Coach:
 
     # the loop
 
-    def answer(self, question, history=(), only=""):
+    def answer(self, question, history=(), only="", source=""):
         """Yields events: tool calls as they happen, the clips found so far, then bits of the answer."""
         messages = [{"role": "system", "content": SYSTEM}]
         for m in list(history)[-10:]:
@@ -151,7 +151,7 @@ class Coach:
                 if only and c["name"] == "search_clips" and not args.get("instructor"):
                     args["instructor"] = only
                 yield {"tool": c["name"], "args": args}
-                result = self.run_tool(c["name"], args, clips)
+                result = self.run_tool(c["name"], args, clips, source)
                 if c["name"] == "search_clips":
                     yield {"clips": clips}
                 messages.append({"role": "tool", "tool_call_id": c["id"], "content": result})

@@ -109,6 +109,10 @@ Nothing gets downloaded but the captions. Those clips play in YouTube's own play
 
 ![a Lachlan Giles video from YouTube playing at the spot it matched](docs/youtube.png)
 
+The menu at the top picks where to look: all videos, just my instructionals, or just YouTube. It works for asking, search, plans, browsing and compare, and it remembers what you picked. No tagging needed, each video already knows if it's a file or a YouTube link.
+
+![searching only the YouTube videos](docs/source.jpg)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
