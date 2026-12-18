@@ -220,7 +220,7 @@ function clipCards(hits, words, numbered) {
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
-      <div class="actions"><button class="play">Play</button><button class="more">More context</button><button class="likeBtn">Similar</button><button class="save"></button></div>
+      <div class="actions"><button class="play">Play</button><button class="more">More context</button><button class="likeBtn">Similar</button><button class="pairBtn">In competition</button><button class="save"></button></div>
       <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>
       <div class="ctx" hidden></div></div>`;
     d.prepend(thumbImg(h));
@@ -234,6 +234,7 @@ function clipCards(hits, words, numbered) {
       saveControls(d, h);
       d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
     d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
+    d.querySelector('.pairBtn').onclick = () => otherSide(d.querySelector('.body'), h, 'Same move in competition');
     }
     box.append(d);
   });
@@ -262,9 +263,10 @@ async function examples(bot, q) {
       ${!h.youtube && h.outside ? watchOn(h.outside) : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
         `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
-      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button><a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
+      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button>${h.kind === 'match' ? '<button class="pairBtn">Teach me this</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
     if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
     d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
+    d.querySelector('.pairBtn')?.addEventListener('click', () => otherSide(d.querySelector('.body'), h, 'Lessons on this'));
     d.querySelector('.whole')?.addEventListener('click', () => showMatch(h.match, h.start).catch(err => add(div('err', 'that didnt work: ' + err.message))));
     d.querySelectorAll('.exMore .chip').forEach(b => b.onclick = () => {
       const m = h.more[+b.dataset.i];
@@ -623,22 +625,37 @@ async function listSources(box, out) {
 
 // other clips of the same move, from someone else first. tap again to hide
 async function moreLike(body, h) {
-  const old = body.querySelector('.likeList');
-  if (old) { old.remove(); return; }
-  const box = div('likeList');
+  await clipList(body, 'like', '/api/like/' + encodeURIComponent(h.id) + '?' + new URLSearchParams({source: srcValue()}),
+    'Similar clips', list => ({items: list, missing: 'nothing else like this'}));
+}
+
+// the other side of a clip: a lesson's move in real matches, or a match moment's move in a lesson
+async function otherSide(body, h, head) {
+  await clipList(body, 'pair', '/api/pair/' + encodeURIComponent(h.id) + '?' + new URLSearchParams({source: srcValue()}), head,
+    r => ({items: r.items, missing: r.missing, about: [r.moves.slice(0, 2).join(' and '), r.position && 'from ' + r.position].filter(Boolean).join(' ')}));
+}
+
+async function clipList(body, kind, url, head, shape) {
+  const lists = body.querySelectorAll('.likeList');
+  const mine = body.querySelector('.likeList.' + kind);
+  lists.forEach(l => l.remove());
+  if (mine) return;
+  const box = div('likeList ' + kind);
   box.append(div('note', 'looking...'));
   body.append(box);
-  let list = [];
-  try { list = await (await api('/api/like/' + encodeURIComponent(h.id) + '?' + new URLSearchParams({source: srcValue()}))).json(); }
+  let got;
+  try { got = shape(await (await api(url)).json()); }
   catch (x) { box.innerHTML = ''; box.append(div('err', x.message)); return; }
   box.innerHTML = '';
-  if (!list.length) { box.append(div('note', 'nothing else like this')); return; }
-  box.append(div('note sectionHead', 'Similar clips'));
+  if (got.about) head += ': ' + got.about;
+  if (!got.items.length) { box.append(div('note', got.missing || 'nothing found')); return; }
+  box.append(div('note sectionHead', head));
+  const list = got.items;
   for (const x of list) {
     const row = div('likeRow');
     row.append(thumbImg(x));
     const text = div('likeText');
-    text.innerHTML = `<b>${esc(x.title ? cap(x.title) : x.video)}</b><span class="note">${x.example ? esc((x.text || '').slice(0, 100)) + ((x.text || '').length > 100 ? '...' : '') : esc(x.course) + ', ' + stamp(x.start)}</span>
+    text.innerHTML = `<b>${esc(x.title ? cap(x.title) : x.chapter || x.video)}</b><span class="note">${x.example ? esc((x.text || '').slice(0, 100)) + ((x.text || '').length > 100 ? '...' : '') : esc(x.course) + ', ' + stamp(x.start)}</span>
       ${x.why ? `<span class="exTags">${esc(x.why)}</span>` : ''}`;
     row.append(text);
     if (!x.youtube && x.outside) text.insertAdjacentHTML('beforeend', watchOn(x.outside));
