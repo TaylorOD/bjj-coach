@@ -123,3 +123,23 @@ def test_old_database_without_matches_still_works(tmp_path):
     hit = ex.find("kimura")[0]
     assert hit["game"] is None and hit["match"] is None
     assert ex.on_youtube("BBBBBBBBBBB") == []
+
+
+def test_match_page_has_clips_in_order(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    clip = lambda i, t, tags: {"id": i, "note": f"note {i}", "hashtags": tags, "startingTimestamp": t,
+                               "endingTimestamp": t + 5, "url": "u"}
+    a = {"id": "m1", "title": "PJ Barch vs Kade Ruotolo", "footageType": "Competition", "sport": "No Gi BJJ",
+         "videoURL": "https://youtu.be/CCCCCCCCCCC", "videoId": "CCCCCCCCCCC", "url": "u",
+         "clips": [clip("c2", 500, ["guillotine", "technique"]), clip("c1", 379, ["footsweep"])]}
+    b = {"id": "m2", "title": "A vs B", "footageType": "Competition", "sport": "Gi BJJ",
+         "videoURL": "https://www.flograppling.com/video/1-a-vs-b", "url": "u", "clips": []}
+    (d / "export.jsonl").write_text(json.dumps(a) + "\n" + json.dumps(b), encoding="utf-8")
+    build_export(d / "export.jsonl", d / "examples.sqlite")
+    ex = Examples(tmp_path)
+    page = ex.match_page("m1")
+    assert [c["start"] for c in page["clips"]] == [379, 500] and page["clips"][1]["tags"] == ["guillotine"]
+    empty = ex.match_page("m2")
+    assert empty["clips"] == [] and "flograppling" in empty["video_url"]
+    assert ex.match_page("nope") is None

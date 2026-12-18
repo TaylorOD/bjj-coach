@@ -257,8 +257,9 @@ async function examples(bot, q) {
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
         `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
-      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
+      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
     if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
+    d.querySelector('.whole')?.addEventListener('click', () => showMatch(h.match, h.start).catch(err => add(div('err', 'that didnt work: ' + err.message))));
     d.querySelectorAll('.exMore .chip').forEach(b => b.onclick = () => {
       const m = h.more[+b.dataset.i];
       play({...h, start: m.start, end: m.end, text: m.text});
@@ -544,6 +545,44 @@ async function listSources(box, out) {
     row.onclick = () => openSource(out, s, 0);
     box.append(row);
   }
+}
+
+// a whole match: the video from the start, and every clip in it in order. tap one to jump there
+async function showMatch(id, at) {
+  const m = await (await api('/api/matches/' + encodeURIComponent(id))).json();
+  closePlayer();
+  const bot = add(div('bot'));
+  const page = div('matchPage');
+  const who = m.player1 && m.player2 ? m.player1 + ' vs ' + m.player2 : m.title;
+  page.innerHTML = `<div class="sourceHead"><b>${esc(who)}</b><a class="open" href="${esc(m.url)}" target="_blank" rel="noopener">OutlierDB</a></div>
+    ${matchLine(m) ? `<div class="exGame">${esc(matchLine(m))}</div>` : ''}`;
+  bot.append(page);
+  let p = null;
+  if (m.youtube) {
+    const media = div('sourceMedia'), spot = div('');
+    media.append(spot); page.append(media);
+    await ytApi();
+    p = new YT.Player(spot, {videoId: m.youtube, host: 'https://www.youtube-nocookie.com',
+      playerVars: {start: Math.max(0, Math.floor((at ?? m.clips[0]?.start ?? 0) - leadIn)), playsinline: 1, rel: 0}});
+  } else if (m.video_url) {
+    // not on YouTube, so it plays where it lives
+    page.append(Object.assign(div('note'), {innerHTML: `This match plays on <a href="${esc(m.video_url)}" target="_blank" rel="noopener">${esc(new URL(m.video_url).hostname.replace(/^www\./, ''))}</a>${m.clips.length ? ', look for the times below' : ''}.`}));
+  }
+  const list = div('momentList');
+  list.append(div('note', m.clips.length ? `${m.clips.length} ${m.clips.length === 1 ? 'clip' : 'clips'} in this match` : 'No clips in this match yet.'));
+  for (const c of m.clips) {
+    const row = div('momentRow' + (at !== undefined && c.start === at ? ' here' : ''));
+    row.innerHTML = `<button class="link go"${p ? '' : ' disabled'}>${c.start === null ? '--' : stamp(c.start)}</button>
+      <span class="momentText">${esc(c.text || 'no note')}${c.tags.length ? `<span class="exTags">${esc(c.tags.slice(0, 5).map(t => '#' + t).join(' '))}</span>` : ''}</span>`;
+    if (p && c.start !== null) row.querySelector('.go').onclick = () => {
+      list.querySelectorAll('.here').forEach(x => x.classList.remove('here'));
+      row.classList.add('here');
+      p.seekTo(Math.max(0, c.start - leadIn), true); p.playVideo();
+    };
+    list.append(row);
+  }
+  page.append(list);
+  bot.scrollIntoView({block: 'start'});
 }
 
 // both athletes, event, date, gi or no gi and the result, for a video of a match. blanks mean not known

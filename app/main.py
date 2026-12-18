@@ -225,6 +225,15 @@ def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6
     return state["examples"].find(q, n)
 
 
+@app.get("/api/matches/{match_id}", dependencies=[Depends(logged_in)])
+def match_page(match_id: str):
+    """One match, with its clips in order."""
+    m = state["examples"].match_page(match_id)
+    if not m:
+        raise HTTPException(404, "no match with that id")
+    return m
+
+
 @app.get("/api/names", dependencies=[Depends(logged_in)])
 def names(q: str = Query(..., min_length=1, max_length=300)):
     """Every name of the moves in a question, so the page can highlight american lock when you typed keylock."""
