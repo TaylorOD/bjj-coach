@@ -4,9 +4,10 @@
 #   /mnt/tank/apps/bjj-coach/secrets.env  see deploy/secrets.example.env
 #   /mnt/tank/media/bjj-coach/state       an empty folder the app can write to, for thumbnails and saved clips
 #
-# It only listens on the NAS itself. The Tailscale app already on the NAS serves it to my own
-# devices, not the public internet. Run this once in that app's shell:
-#   tailscale serve --bg 8766
+# The coach only listens on the NAS itself. Its own tailscale container serves it at
+# https://bjj.<tailnet>.ts.net to my own devices, not the public internet. The first time it starts,
+# the tailscale container's log has a login link. Open it, then in the admin console give bjj the same
+# tag as the NAS so the tailnet rules let my devices reach it, and turn off key expiry.
 
 services:
   coach:
@@ -22,3 +23,23 @@ services:
       - /mnt/tank/media/bjj-coach/state:/state
     mem_limit: 4g
     restart: unless-stopped
+
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: bjj
+    # not the image's own startup, which gives up on the login after a minute and restarts with a new link
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        tailscaled --tun=userspace-networking --statedir=/var/lib/tailscale --socket=/tmp/ts.sock &
+        sleep 3; tailscale --socket=/tmp/ts.sock up --hostname=bjj &&
+        tailscale --socket=/tmp/ts.sock serve --bg --https=443 http://coach:8000; wait
+    volumes:
+      # a docker volume, because tailscale cant set permissions on the media share
+      - ts-state:/var/lib/tailscale
+    depends_on: [coach]
+    restart: unless-stopped
+
+volumes:
+  ts-state: {}
