@@ -1,0 +1,27 @@
+# Public channels to pull captions from, best teaching first.  name | channel url
+# Each video plays on YouTube itself, so the channel gets the view.
+Absolute MMA St Kilda (Lachlan Giles) | https://www.youtube.com/@AbsoluteMMAStKilda
+Knight Jiu Jitsu | https://www.youtube.com/@KnightJiuJitsu
+Jon Thomas | https://www.youtube.com/@JonThomasBJJ
+Jordan Teaches Jiujitsu | https://www.youtube.com/@JordanTeachesJiujitsu
+InTheory BJJ (Chris Paines) | https://www.youtube.com/@ChrisPainesBJJ
+Grapplers Guide (Jason Scully) | https://www.youtube.com/@Grapplers_Guide
+Jiu Jitsu In Minutes (Jason Scully) | https://www.youtube.com/@JiuJitsuInMinutesbyJasonScully
+Defensive BJJ (Priit Mihkelson) | https://www.youtube.com/@DefensiveBJJ
+Marcelo Garcia | https://www.youtube.com/@MarceloGarciaJiuJitsu
+Nathan Orchard | https://www.youtube.com/@nathanorchard10p
+Gordon Ryan | https://www.youtube.com/@Gordonlovesjiujitsu
+Kit Dale | https://www.youtube.com/@kitwarchilddale
+Jiu Jitsu Brotherhood | https://www.youtube.com/@JiuJitsuBrotherhood
+Art of Jiu Jitsu (Mendes Bros) | https://www.youtube.com/@ArtofJiuJitsu
+Keenan Cornelius | https://www.youtube.com/@fritzdagger
+Absolute MMA | https://www.youtube.com/@AbsoluteMMA
+Stephan Kesting | https://www.youtube.com/@StephanKesting
+Firas Zahabi | https://www.youtube.com/@CoachZahabi
+Atos HQ (Andre Galvao) | https://www.youtube.com/@atosjiujitsuhq
+Roy Dean | https://www.youtube.com/@roydean
+Chewjitsu | https://www.youtube.com/@Chewjitsu
+BJJ Scout | https://www.youtube.com/@BJJSCOUT
+B Team | https://www.youtube.com/@BTeamJiuJitsu
+Bernardo Faria BJJ Fanatics | https://www.youtube.com/@BernardoFariaBJJ
+BJJ Fanatics | https://www.youtube.com/@BJJ.Fanatics

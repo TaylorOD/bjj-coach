@@ -70,7 +70,10 @@ def main():
 
     rows = []  # (video_id, start, end, text)
     videos = []  # (id, rel, source, length, damaged)
-    for vid, path in enumerate(sorted(root.rglob("*.txt"))):
+    # my own library first and public videos after, so adding public ones never moves a clip's id,
+    # which saved clips, tags and plans point at
+    paths = sorted(root.rglob("*.txt"), key=lambda p: (p.relative_to(root).parts[0] == "YouTube", p))
+    for vid, path in enumerate(paths):
         head, lines = read_transcript(path)
         rel = path.relative_to(root).as_posix()
         videos.append((vid, rel[:-4], head.get("source", ""), head.get("length", ""), head.get("damaged", "")))
@@ -79,6 +82,16 @@ def main():
     print(f"{len(videos)} transcripts, {len(rows)} windows")
 
     db_path = idx / "chunks.sqlite"
+    # windows that havent changed keep their vectors, so adding videos only embeds the new ones
+    reuse = 0
+    if db_path.is_file() and (idx / "vectors.npy").is_file():
+        old = sqlite3.connect(db_path)
+        old_texts = [r[0] for r in old.execute("select text from chunks order by id")]
+        old.close()
+        while reuse < min(len(old_texts), len(rows)) and old_texts[reuse] == rows[reuse][3]:
+            reuse += 1
+        old_vecs = np.array(np.load(idx / "vectors.npy", mmap_mode="r")[:reuse])  # a copy, so the file can be replaced
+        print(f"reusing {reuse} vectors, embedding {len(rows) - reuse}")
     tmp = idx / "chunks.sqlite.part"
     tmp.unlink(missing_ok=True)
     db = sqlite3.connect(tmp)
@@ -96,9 +109,13 @@ def main():
     from sentence_transformers import SentenceTransformer
     model = SentenceTransformer(MODEL, device="cuda")
     model.half()
-    texts = [r[3] for r in rows]
-    vecs = model.encode(texts, batch_size=a.batch, normalize_embeddings=True,
-                        show_progress_bar=True, convert_to_numpy=True).astype(np.float16)
+    texts = [r[3] for r in rows[reuse:]]
+    if texts:
+        new = model.encode(texts, batch_size=a.batch, normalize_embeddings=True,
+                           show_progress_bar=True, convert_to_numpy=True).astype(np.float16)
+        vecs = np.concatenate([old_vecs, new]) if reuse else new
+    else:
+        vecs = old_vecs
     np.save(idx / "vectors.part.npy", vecs)
 
     (idx / "vectors.part.npy").replace(idx / "vectors.npy")
