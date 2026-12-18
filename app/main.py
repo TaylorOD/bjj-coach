@@ -563,7 +563,22 @@ def together(move: str = Query("", max_length=100), f: dict = Depends(match_filt
     s = t.summary(name, allowed=allowed)
     if allowed is not None and not s["clips"]:
         return {"missing": f"{cap_first(name)} doesnt show up in the match clips with those filters"}
+    s["taught"], s["lessons"] = taught(name)
     return s
+
+
+def taught(move):
+    """Chapters of my instructionals tagged with the move, ready to play, and how many there are in all."""
+    from .taught import Taught
+    total, found = Taught(config.DATA_DIR).chapters(move)
+    out = []
+    for c in found:
+        try:
+            hit = index().locate(c["rel"], c["start"])
+        except KeyError:
+            continue  # a video thats not in the index yet
+        out.append({**hit, "start": c["start"], "end": c["end"], "title": c["title"], "phrase": c["phrase"]})
+    return out, total
 
 
 def cap_first(s):
