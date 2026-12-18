@@ -1668,14 +1668,22 @@ $('#loginForm').onsubmit = async e => {
   }
 };
 
-// light or dark, or follow the device. kept on this device only
+// light or dark, or follow the device until you pick one. kept on this device only
+const deviceDark = matchMedia('(prefers-color-scheme: dark)');
 function setTheme(t) {
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   try { t ? localStorage.setItem('theme', t) : localStorage.removeItem('theme'); } catch (e) {}
-  for (const b of $('#themes').children) b.classList.toggle('on', b.dataset.theme === (t || ''));
+  showTheme();
 }
-for (const b of $('#themes').children) b.onclick = () => setTheme(b.dataset.theme);
-setTheme(document.documentElement.dataset.theme || '');
+function showTheme() {
+  const t = document.documentElement.dataset.theme;
+  $('#themeSwitch').setAttribute('aria-checked', String(t ? t === 'dark' : deviceDark.matches));
+  $('#system').hidden = !t;
+}
+$('#themeSwitch').onclick = () => setTheme($('#themeSwitch').getAttribute('aria-checked') === 'true' ? 'light' : 'dark');
+$('#system').onclick = () => setTheme('');
+deviceDark.addEventListener('change', showTheme);
+showTheme();
 
 $('#logout').onclick = () => {
   token = '';
