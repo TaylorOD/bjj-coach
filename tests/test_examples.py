@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from build_examples import build  # noqa: E402
+from build_examples import build, build_export  # noqa: E402
 
 from app.examples import Examples
 
@@ -44,3 +44,22 @@ def test_playable_ones_come_first_and_breakdowns_keep_their_start(tmp_path):
 
 def test_no_database_means_no_examples(tmp_path):
     assert Examples(tmp_path).find("kimura") == []
+
+
+def test_full_export_keeps_every_clip_with_its_note_and_video(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    match = {"title": "PJ Barch vs Kade Ruotolo", "footageType": "Competition", "videoURL": "https://youtu.be/CCCCCCCCCCC",
+             "videoId": "CCCCCCCCCCC", "instructor": None, "url": "https://outlierdb.com/matches/m9",
+             "clips": [{"id": "c1", "note": "PJ hits a nice foot sweep to enter the front headlock.",
+                        "hashtags": ["standing", "footsweep"], "startingTimestamp": 379, "endingTimestamp": 384, "url": "u1"}]}
+    paid = {"title": "Systematically Attacking The Back", "footageType": "Resource", "videoURL": "https://bjjfanatics.com/x",
+            "videoId": "/x", "instructor": "Gordon Ryan", "url": "u",
+            "clips": [{"id": "c2", "note": "Foot sweep from the back…", "hashtags": ["resource", "footsweep"],
+                       "startingTimestamp": 30, "endingTimestamp": None, "url": "u2"}]}
+    (d / "export.jsonl").write_text(json.dumps(match) + "\n" + json.dumps(paid), encoding="utf-8")
+    build_export(d / "export.jsonl", d / "examples.sqlite")
+    hits = Examples(tmp_path).find("foot sweep")
+    assert hits[0]["youtube"] == "CCCCCCCCCCC" and (hits[0]["start"], hits[0]["end"]) == (379, 384)
+    assert hits[0]["course"] == "In competition" and "front headlock" in hits[0]["text"]
+    assert hits[1]["youtube"] == "" and hits[1]["who"] == "Gordon Ryan" and hits[1]["tags"] == ["footsweep"]

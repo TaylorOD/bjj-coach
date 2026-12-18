@@ -115,6 +115,8 @@ Instructionals explain a move, but it helps to see it happen in a real match. Ou
 
 `scripts/fetch_outlierdb.py` reads those public pages one at a time, about one a second, and saves them to `outlierdb/pages.jsonl` in the data folder. It can be stopped and started. `scripts/build_examples.py` turns them into `outlierdb/examples.sqlite`. A sequence gets its YouTube video from the match page with the same players, and a breakdown has its own.
 
+If there's a full export at `outlierdb/export/matches.jsonl` the builder uses that instead. It has every match with all its clips, notes, tags and times, 35,517 clips in all and 32,170 with a YouTube video. The export stays out of git.
+
 Search and answers show a few of them under the clips, with the ones that have a video first. Play opens YouTube at the right second, and the OutlierDB link opens the original page.
 
 ![front headlock examples](docs/examples.jpg)
