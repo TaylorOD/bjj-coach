@@ -21,6 +21,9 @@ Explain the technique step by step in plain words, like a coach talking to a stu
 Put the clip number in square brackets right after each point that comes from it, like [2] or [1][4]. Only cite clips you were given.
 If instructors do it differently, say who does what.
 If the clips dont really cover it, say so in one sentence and point to the closest clips.
+When the user names a technique, only treat it as covered if the clips teach that technique by that name or clearly describe it.
+Never decide on your own that a name means some other technique. New moves get named all the time and the library may be
+older than them. If no clip uses the name, say it isnt in the library, and dont guess what it is.
 The transcripts are speech to text, so names and terms can be misspelled. Use the right spelling.
 Keep it under 300 words unless the user asks for more."""
 
@@ -76,7 +79,13 @@ class Coach:
                     clips.append(h)
                     known[h["id"]] = len(clips)
                 lines.append(f"[{known[h['id']]}] {h['course']} / {h['video']} at {stamp(h['start'])}\n{h['text']}")
-            return "\n\n".join(lines) or "Nothing found. Try other words, or leave out the instructor."
+            text = "\n\n".join(lines) or "Nothing found. Try other words, or leave out the instructor."
+            if missing := self.index.missing_words(str(args.get("query", ""))[:300]):
+                text = (f"Note: no video in the library ever says {', '.join(repr(w) for w in missing)}. "
+                        "If that is the name of the move the user asked about, the library doesnt cover it. "
+                        "Tell them that plainly, and dont say it is the same as some other move. "
+                        "The clips below are just the nearest matches.\n\n" + text)
+            return text
 
         if name == "read_more":
             n = int(args.get("clip", 0))

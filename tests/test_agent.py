@@ -93,3 +93,13 @@ def test_fallback_search_keeps_the_subject(index):
     events = list(Coach(index, model, "m").answer("what if they roll away", [
         {"role": "user", "content": "back take from turtle"}, {"role": "assistant", "content": "hooks"}]))
     assert events[0]["args"]["query"] == "back take from turtle what if they roll away"
+
+
+def test_flags_moves_the_library_never_names(index):
+    assert index.missing_words("Mussolini lock") == ["mussolini"]
+    assert index.missing_words("kimura from closed guard") == []
+    assert index.missing_words("what does Couch do") == []  # in a course name
+    clips = []
+    out = Coach(index, None, "m").run_tool("search_clips", {"query": "Mussolini lock"}, clips)
+    assert "ever says 'mussolini'" in out and "[1]" in out
+    assert "ever says" not in Coach(index, None, "m").run_tool("search_clips", {"query": "kimura"}, [])

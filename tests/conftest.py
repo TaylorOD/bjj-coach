@@ -1,3 +1,5 @@
+import sqlite3
+import threading
 import sys
 from pathlib import Path
 
@@ -26,6 +28,10 @@ class FakeIndex(Index):
         self.videos = VIDEOS
         self.people = self._people()
         self.info = {"videos": 4, "windows": 10, "built": "2026-12-17 09:16"}
+        self.lock = threading.Lock()
+        self.db = sqlite3.connect(":memory:", check_same_thread=False)
+        self.db.execute("create virtual table fts using fts5(text, tokenize='porter unicode61')")
+        self.db.executemany("insert into fts(rowid, text) values (?, ?)", [(k, v[3]) for k, v in self.CLIPS.items()])
 
     def search(self, q, only="", n=30, source=""):
         return [self.describe(7, 2, 60, 120, "get your hooks in from turtle")]
