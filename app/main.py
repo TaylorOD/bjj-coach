@@ -528,6 +528,39 @@ def delete_log(entry: int):
     return {"ok": True}
 
 
+@app.get("/api/review", dependencies=[Depends(logged_in)])
+def review(week: int = Query(0, ge=0, le=520)):
+    """A week of practice: what I studied, tried, and still need to work on. week=0 is the last 7 days."""
+    import datetime
+    from .daily import struggles
+    today = datetime.date.today()
+    end_day = today - datetime.timedelta(days=7 * week)
+    start_day = end_day - datetime.timedelta(days=6)
+    start = datetime.datetime.combine(start_day, datetime.time()).timestamp()
+    end = datetime.datetime.combine(end_day + datetime.timedelta(days=1), datetime.time()).timestamp()
+    entries = [e for e in log_entries(days=(today - start_day).days + 1) if start <= e["at"] < end]
+
+    positions = {}
+    for e in entries:
+        pos = None if e["clip"].get("mine") else (state["tags"].get([e["clip"]["id"]]).get(e["clip"]["id"]) or [None])[0]
+        if pos and pos != "other":
+            positions[pos] = positions.get(pos, 0) + 1
+    hard = struggles(state["store"], end, end - 30 * 86400)
+    latest = {}
+    for e in entries:  # newest first, so the first one per clip is where it stands
+        latest.setdefault(e["clip"]["item"], e)
+    still = [e for e in latest.values() if e["clip"]["item"] in hard or e["status"] == "revisit" or e["failed"]]
+    went_well = [e for e in latest.values() if e["status"] == "tried" and not e["failed"]]
+    saved_n = sum(1 for _, _, at, *_ in state["store"].saved() if start <= at < end)
+    return {"from": str(start_day), "to": str(end_day), "week": week,
+            "days": len({datetime.date.fromtimestamp(e["at"]) for e in entries}),
+            "counts": {s: sum(1 for e in entries if e["status"] == s) for s in LOG_STATUS},
+            "saved": saved_n,
+            "positions": sorted(([p, n] for p, n in positions.items()), key=lambda x: -x[1]),
+            "still": still, "went_well": went_well,
+            "any_before": any(e["at"] < start for e in state["store"].logged(0))}
+
+
 @app.post("/api/daily/snooze", dependencies=[Depends(logged_in)])
 def snooze_daily(body: ItemIn):
     """Keeps a clip out of Today's clip for a week, and picks another for today."""

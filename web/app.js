@@ -792,13 +792,54 @@ function logButton(host, item, after) {
   return b;
 }
 
+// the weekly review at the top of the practice log, one week at a time
+async function drawReview(box, week) {
+  const r = await (await api('/api/review?week=' + week)).json();
+  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  box.innerHTML = `<div class="reviewHead"><b>${week === 0 ? 'This week' : week === 1 ? 'Last week' : 'Week of ' + day(r.from)}</b>
+    <span class="note">${day(r.from)} to ${day(r.to)}</span></div>`;
+  const c = r.counts;
+  const stats = div('reviewStats');
+  stats.innerHTML = [[r.days, r.days === 1 ? 'active day' : 'active days'],
+    [c.watched, 'watched'], [c.tried, 'tried in training'], [c.revisit, 'to revisit'], [r.saved, 'saved']]
+    .map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
+  box.append(stats);
+  if (r.positions.length) box.append(div('note reviewLine', 'Studied: ' + r.positions.map(([p, n]) => `${p} ${n}`).join(', ')));
+  const part = (head, list, empty) => {
+    box.append(div('reviewPart', head));
+    if (!list.length) { box.append(div('note', empty)); return; }
+    for (const e of list) {
+      const row = div('reviewRow'), cl = e.clip;
+      row.innerHTML = `<button class="link">${esc(cl.mine ? cl.video : cl.title ? cap(cl.title) : cl.video)}</button>
+        ${e.failed ? `<span class="failed">${esc(e.failed)}</span>` : ''}`;
+      row.querySelector('button').onclick = () => play(cl);
+      box.append(row);
+    }
+  };
+  part('Still to work on', r.still, 'Nothing flagged. Log a clip as Revisit, or write what failed when you try it.');
+  part('Went well', r.went_well, 'Nothing tried with a clean result yet.');
+  const nav = div('reviewNav');
+  const btn = (label, w, on) => {
+    const b = Object.assign(document.createElement('button'), {className: 'chip', textContent: label, disabled: !on});
+    b.onclick = () => drawReview(box, w);
+    nav.append(b);
+  };
+  btn('Week before', week + 1, r.any_before);
+  btn('Week after', week - 1, week > 0);
+  box.append(nav);
+}
+
 async function showLog() {
   const bot = add(div('bot practice'));
   bot.append(div('sectionHead', 'Practice log'));
   const body = div('');
   bot.append(body);
   bot.scrollIntoView({block: 'start'});
+  const rev = div('review');
+  body.append(rev);
+  await drawReview(rev, 0);
   const list = await (await api('/api/log')).json();
+  body.append(div('sectionHead logAll', 'Everything logged'));
   if (!list.length) {
     body.append(div('note', 'Nothing logged yet. Tap Log on any clip or one of your moments after you watch it or try it in training.'));
     return;
