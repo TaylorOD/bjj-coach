@@ -281,6 +281,7 @@ function clipCards(hits, words, numbered) {
       saveControls(d, h);
       logButton(d.querySelector('.actions'), 'c' + h.id, d.querySelector('.actions'));
       d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
+    if (h.youtube || h.mine) d.querySelector('.actions').append(toFolder(h.id));
     d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
     d.querySelector('.pairBtn').onclick = () => otherSide(d.querySelector('.body'), h, 'Same move in competition');
     }
@@ -293,6 +294,36 @@ function clipCards(hits, words, numbered) {
 const matchLine = g => [g.event, (g.date || '').slice(0, 4), g.gi, g.result].filter(Boolean).join(', ');
 
 // moments from real matches and short breakdowns, shown under the clips. they play on YouTube when there is a video
+// a match clip or breakdown can go in a folder next to lessons, so both are there for practice
+function toFolder(item) {
+  const pick = Object.assign(document.createElement('select'), {className: 'toFolder'});
+  pick.append(new Option('Add to folder', ''));
+  let loaded = false;
+  const load = async () => {
+    if (loaded) return;
+    loaded = true;
+    for (const f of await (await api('/api/folders')).json()) pick.insertBefore(new Option(f.name, f.id), null);
+    pick.append(new Option('New folder...', 'new'));
+  };
+  pick.onfocus = pick.onpointerdown = () => { load().catch(() => {}); };
+  pick.onclick = e => e.stopPropagation();
+  pick.onchange = async () => {
+    let id = pick.value;
+    if (id === 'new') {
+      const name = prompt('Name the folder');
+      if (!name || !name.trim()) { pick.value = ''; return; }
+      id = (await post('/api/folders', {name: name.trim()}).then(r => r.json())).id;
+      pick.insertBefore(new Option(name.trim(), id), pick.lastChild);
+    }
+    if (!id) return;
+    await post(`/api/folders/${id}/items`, {item});
+    const name = [...pick.options].find(o => o.value == id)?.text || 'the folder';
+    pick.options[0].text = 'Added to ' + name;
+    pick.value = '';
+  };
+  return pick;
+}
+
 async function examples(bot, q) {
   let list = [];
   try { list = await (await api('/api/examples?' + new URLSearchParams({q, source: srcValue(), ...matchF}))).json(); } catch { return; }
@@ -553,7 +584,7 @@ async function drawSaved(area, list, open = null) {
   if (open !== null) {
     const f = await (await api('/api/folders/' + open)).json();
     const head = div('folderHead');
-    head.innerHTML = `<span class="note">${f.items.length ? `${f.items.length} in ${esc(f.name)}` : `Nothing in ${esc(f.name)} yet. Use Folders on a saved clip, or Add to folder on one of your moments.`}</span>`;
+    head.innerHTML = `<span class="note">${f.items.length ? `${f.items.length} in ${esc(f.name)}` : `Nothing in ${esc(f.name)} yet. Use Folders on a saved clip, or Add to folder on a match clip or one of your moments.`}</span>`;
     const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete folder'});
     del.onclick = async () => {
       if (!confirm(`Delete the folder ${f.name}? Its clips and notes stay in Saved.`)) return;
@@ -1104,11 +1135,14 @@ async function clipList(body, kind, url, head, shape) {
       ${x.why ? `<span class="exTags">${esc(x.why)}</span>` : ''}`;
     row.append(text);
     if (!x.youtube && x.outside) text.insertAdjacentHTML('beforeend', watchOn(x.outside));
+    const tools = div('likeTools');
+    if (x.example && x.youtube && String(x.id).startsWith('x')) tools.append(toFolder(x.id));
     if (got.compareWith && (x.youtube || !x.example)) {
       const b = Object.assign(document.createElement('button'), {className: 'chip sideBtn', textContent: 'Side by side'});
       b.onclick = e => { e.stopPropagation(); sideBySide(got.compareWith, x).catch(fail); };
-      text.append(b);
+      tools.append(b);
     }
+    if (tools.childElementCount) text.append(tools);
     row.onclick = e => {
       if (e.target.closest('a')) return;
       if (x.youtube || !x.example) play(x);

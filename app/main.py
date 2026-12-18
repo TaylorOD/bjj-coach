@@ -357,7 +357,9 @@ def saved():
             continue
         if hit["id"] != clip or rel is None:
             state["store"].moved(clip, hit["id"], hit["rel"], hit["start"])
-        out.append({**hit, "note": note, "saved_at": at, "folders": where.get(f"c{hit['id']}", []),
+        tag = state["tags"].get([hit["id"]]).get(hit["id"])
+        out.append({**hit, "title": tag[2] if tag else "", "position": tag[0] if tag else "", "kind": tag[1] if tag else "",
+                    "note": note, "saved_at": at, "folders": where.get(f"c{hit['id']}", []),
                     "voice": f"c{hit['id']}" in voices})
     return out
 
@@ -476,7 +478,23 @@ def folder(folder_id: int):
             items.append(by_id[it])
         elif it.startswith("m") and (m := moment_hit(it)):
             items.append(m)
+        elif it.startswith("x") and (x := match_hit(it)):
+            items.append(x)
     return {"id": f["id"], "name": f["name"], "items": items, "last": f["last"]}
+
+
+def match_hit(xid):
+    """A match clip or breakdown in a folder. A breakdown of a course I own plays from my copy. None if its gone."""
+    h = state["examples"].one(xid[1:])
+    if not h:
+        return None
+    if (own := h.pop("owned", None)) and not h["youtube"]:
+        try:
+            mine = index().locate(own["rel"], own["start"])
+            return {**mine, "item": xid, "title": h["video"], "example": True}
+        except KeyError:
+            pass
+    return {**h, "item": xid}
 
 
 def moment_hit(mid):
@@ -637,7 +655,12 @@ def snooze_daily(body: ItemIn):
     return daily(state["tags"], state["store"], index(), moment=moment_hit)
 
 
-class MoveIn(ItemIn):
+class FolderItem(BaseModel):
+    """Folders also hold match clips and breakdowns from OutlierDB, so a lesson and a match can sit together."""
+    item: str = Field(pattern=r"^(c\d{1,9}|m[0-9a-f]{10}|x[0-9A-Za-z]{1,40})$")
+
+
+class MoveIn(FolderItem):
     to: int = Field(ge=0, le=10000)
 
 
@@ -651,7 +674,7 @@ def move_item(folder_id: int, body: MoveIn):
 
 
 @app.post("/api/folders/{folder_id}/played", dependencies=[Depends(logged_in)])
-def played_item(folder_id: int, body: ItemIn):
+def played_item(folder_id: int, body: FolderItem):
     """Where I am in the folder, so it picks up there on the phone or the laptop."""
     state["store"].played(folder_id, body.item)
     return {"ok": True}
@@ -664,7 +687,7 @@ def delete_folder(folder_id: int):
 
 
 @app.post("/api/folders/{folder_id}/items", dependencies=[Depends(logged_in)])
-def file_item(folder_id: int, body: ItemIn):
+def file_item(folder_id: int, body: FolderItem):
     try:
         state["store"].file(folder_id, body.item)
     except KeyError:
@@ -673,7 +696,7 @@ def file_item(folder_id: int, body: ItemIn):
 
 
 @app.post("/api/folders/{folder_id}/items/delete", dependencies=[Depends(logged_in)])
-def unfile_item(folder_id: int, body: ItemIn):
+def unfile_item(folder_id: int, body: FolderItem):
     state["store"].unfile(folder_id, body.item)
     return {"ok": True}
 
