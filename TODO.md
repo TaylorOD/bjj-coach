@@ -31,7 +31,7 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 
 ## Done
 
-Breakdowns of paid courses I own play from my copy at the same moment (215 of them), and the rest are listed in docs/courses-to-buy.md
+* Breakdowns of paid courses I own play from my copy at the same moment (215 of them), and the rest are listed in docs/courses-to-buy.md
 * Light and dark switch by Log out, belt logo next to the title, and wider pages on tablets and desktops
 * Techniques together uses every OutlierDB tag as is, not just the move names we knew
 * Import a local OutlierDB JSON with a preview first, keyed on its ids, with review and undo per import
