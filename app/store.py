@@ -31,6 +31,10 @@ class Store:
                             "name text not null unique collate nocase, made_at real not null)")
             self.db.execute("create table if not exists folder_items (folder integer not null, item text not null, "
                             "pos real not null, added_at real not null, primary key (folder, item))")
+            # practice log: watched, tried in training, or revisit, with what failed. clips keep their video
+            # and time like saved clips do, so the log survives an index rebuild
+            self.db.execute("create table if not exists practice (id integer primary key autoincrement, item text not null, "
+                            "status text not null, failed text not null default '', at real not null, rel text, start real)")
             have = {r[1] for r in self.db.execute("pragma table_info(folders)")}
             if "last" not in have:  # where I stopped playing it, so another device picks up there
                 self.db.execute("alter table folders add column last text")
@@ -160,3 +164,27 @@ class Store:
             for fid, item in self.db.execute("select folder, item from folder_items"):
                 out.setdefault(item, []).append(fid)
         return out
+
+    # practice log
+
+    def log(self, item, status, failed="", rel=None, start=None, at=None):
+        with self.lock, self.db:
+            cur = self.db.execute("insert into practice (item, status, failed, at, rel, start) values (?, ?, ?, ?, ?, ?)",
+                                  (item, status, failed, at or time.time(), rel, start))
+            return cur.lastrowid
+
+    def logged(self, since=0):
+        """Log entries newest first, as dicts."""
+        with self.lock:
+            rows = self.db.execute("select id, item, status, failed, at, rel, start from practice where at >= ? "
+                                   "order by at desc, id desc", (since,)).fetchall()
+        return [dict(zip(("id", "item", "status", "failed", "at", "rel", "start"), r)) for r in rows]
+
+    def unlog(self, entry):
+        with self.lock, self.db:
+            self.db.execute("delete from practice where id=?", (entry,))
+
+    def relog(self, old, new):
+        """A logged clip has a new window id after a rebuild."""
+        with self.lock, self.db:
+            self.db.execute("update practice set item=? where item=?", (new, old))

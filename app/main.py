@@ -1,6 +1,7 @@
 """The BJJ Coach API and page."""
 import asyncio
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -449,18 +450,81 @@ def folder(folder_id: int):
     for it in f["items"]:
         if it in by_id:
             items.append(by_id[it])
-        elif it.startswith("m"):
-            try:
-                m = state["moments"].moment(it)
-                src = state["moments"].source(m["source"])
-            except KeyError:
-                continue
-            if src:
-                items.append({"item": it, "mine": True, "youtube": src["key"], "start": m["start"], "end": m["end"],
-                              "course": "Your moments", "video": src["title"] or " vs ".join(
-                                  x for x in (src.get("player1"), src.get("player2")) if x) or "YouTube link", "text": m["note"],
-                              "note": m["note"], "tags": m["tags"]})
+        elif it.startswith("m") and (m := moment_hit(it)):
+            items.append(m)
     return {"id": f["id"], "name": f["name"], "items": items, "last": f["last"]}
+
+
+def moment_hit(mid):
+    """One of my moments shaped like a clip, so it can play, sit in a folder or the log. None if its gone."""
+    try:
+        m = state["moments"].moment(mid)
+        src = state["moments"].source(m["source"])
+    except KeyError:
+        return None
+    return {"item": mid, "mine": True, "youtube": src["key"], "start": m["start"], "end": m["end"],
+            "course": "Your moments", "video": src["title"] or " vs ".join(
+                x for x in (src.get("player1"), src.get("player2")) if x) or "YouTube link", "text": m["note"],
+            "note": m["note"], "tags": m["tags"]}
+
+
+LOG_STATUS = ("watched", "tried", "revisit")
+
+
+class LogIn(ItemIn):
+    status: str = Field(pattern="^(watched|tried|revisit)$")
+    failed: str = Field(default="", max_length=1000)
+
+
+@app.post("/api/log", dependencies=[Depends(logged_in)])
+def add_log(body: LogIn):
+    """Marks a clip or one of my moments watched, tried in training or to revisit, with what failed."""
+    rel = start = None
+    if body.item.startswith("c"):
+        try:
+            hit = index().clip(int(body.item[1:]))
+        except KeyError:
+            raise HTTPException(404, "no clip with that id")
+        rel, start = hit["rel"], hit["start"]
+    elif not moment_hit(body.item):
+        raise HTTPException(404, "no moment with that id")
+    entry = state["store"].log(body.item, body.status, " ".join(body.failed.split()), rel, start)
+    return {"id": entry}
+
+
+def log_entries(days=60):
+    """The log newest first, each with the clip it's about. Entries whose clip is gone are left out."""
+    out, found = [], {}
+    for e in state["store"].logged(time.time() - days * 86400):
+        it = e["item"]
+        if it not in found:
+            if it.startswith("c"):
+                hit = refind(int(it[1:]), e["rel"], e["start"])
+                if hit and f"c{hit['id']}" != it:
+                    state["store"].relog(it, f"c{hit['id']}")
+                found[it] = {**hit, "item": f"c{hit['id']}"} if hit else None
+            else:
+                found[it] = moment_hit(it)
+        if found[it]:
+            out.append({"id": e["id"], "status": e["status"], "failed": e["failed"], "at": e["at"], "clip": found[it]})
+    ids = [e["clip"]["id"] for e in out if not e["clip"].get("mine")]
+    tags = state["tags"].get(ids) if ids else {}
+    for e in out:
+        tag = None if e["clip"].get("mine") else tags.get(e["clip"]["id"])
+        if tag and tag[2]:
+            e["clip"]["title"] = tag[2]
+    return out
+
+
+@app.get("/api/log", dependencies=[Depends(logged_in)])
+def get_log(days: int = Query(60, ge=1, le=3650)):
+    return log_entries(days)
+
+
+@app.post("/api/log/{entry}/delete", dependencies=[Depends(logged_in)])
+def delete_log(entry: int):
+    state["store"].unlog(entry)
+    return {"ok": True}
 
 
 class MoveIn(ItemIn):
