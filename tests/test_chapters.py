@@ -11,6 +11,12 @@ def test_labels_from_topic_tags():
     assert label(["guard", "posturecontrol"], 1, "Introduction")[3] == 1
     # bodytriangle is back control, not a triangle choke
     assert label(["bodytriangle", "backtake"], 2, "Locking it in")[:2] == ("back", "transition")
+    # the title says where before the tags do, and passing the half guard is passing
+    assert label(["triangle"], 1, "Mounted Position to Triangle Setup")[0] == "mount"
+    assert label(["halfguard"], 1, "Passing the Half Guard")[0] == "guard passing"
+    # with nothing else to go on the course name says where
+    assert label(["kimura"], 1, "Wrist Control", "Gordon Ryan/Systematically Attacking From Closed Guard")[0] == "closed guard"
+    assert label(["kimura"], 1, "Wrist Control")[0] == "other"
 
 
 class Index:

@@ -38,7 +38,29 @@ WHERE = {
     "turtle": "turtle frontheadlock darce anaconda sitout granbyroll breakdown chinstrap",
     "north south": "northsouth northsouthchoke invertednorthsouth",
 }
+WHERE["standing"] += " takedowndefense gripfight doublekouchi"
+WHERE["closed guard"] += " flowersweep scissorsweep pendulumsweep"
+WHERE["open guard"] += " butterflysweep tripod shinonshin"
+WHERE["side control"] += " sidecontrolescape kneeonbellyentry"
+WHERE["mount"] += " technicalmount modifiedmount"
+WHERE["back"] += " back wedgebacktake backmaintenance"
+WHERE["turtle"] += " turtleescape crossbodyride"
+WHERE["guard passing"] += " seatedopenguardpass hightripodpass loosepassing"
 WHERE = {tag: pos for pos, tags in WHERE.items() for tag in tags.split()}
+# a title that says where it happens beats the tags, like "Mounted Position to Triangle Setup"
+TITLE_WHERE = [(re.compile(p, re.I), pos) for p, pos in [
+    (r"north.?south", "north south"),
+    (r"guard pass|passing|\bpass(es)?\b", "guard passing"),  # before the guards, so passing the half guard is passing
+    (r"closed guard|full guard", "closed guard"),
+    (r"half guard|deep half|z guard|knee shield|lockdown", "half guard"),
+    (r"single leg x|\bslx\b|\bashi\b|50.?50|saddle|honey ?hole|leg entangle|inside sankaku|heel hook|leg ?lock", "leg entanglement"),
+    (r"open guard|de la riva|\bdlr\b|butterfly guard|x guard|spider guard|lasso|collar sleeve|k guard|seated guard", "open guard"),
+    (r"side control|side mount|knee on belly|kesa", "side control"),
+    (r"\bs.?mount|\bmount(ed)?\b|technical mount", "mount"),
+    (r"back take|taking the back|back control|from the back|rear naked|seat ?belt|body triangle|back attack", "back"),
+    (r"turtle|front headlock|\bdarce|anaconda", "turtle"),
+    (r"takedown|standing|single leg|double leg|wrestl|throw|judo|snap ?down|ankle pick", "standing"),
+]]
 
 KIND = {
     "takedown": "takedown singleleg doubleleg singlelegtakedown doublelegtakedown anklepick snapdown osotogari "
@@ -79,10 +101,15 @@ def kind_of(tag):
     return None
 
 
-def label(tags, direct, title):
-    """(position, kind, title, score) for a chapter from its tags, direct ones first."""
-    # direct tags say where it happens better than the ones it only touches on
-    places = [WHERE[t] for t in tags[:max(direct, 1)] if t in WHERE] or [WHERE[t] for t in tags if t in WHERE]
+def where_in(text):
+    return [pos for rx, pos in TITLE_WHERE if rx.search(text)][:1]
+
+
+def label(tags, direct, title, course=""):
+    """(position, kind, title, score) for a chapter. Where it happens comes from the title, then its direct tags,
+    then the tags it only touches on, then the course name, like Systematically Attacking From Closed Guard."""
+    places = (where_in(title) or [WHERE[t] for t in tags[:max(direct, 1)] if t in WHERE]
+              or [WHERE[t] for t in tags if t in WHERE] or where_in(course))
     position = places[0] if places else "other"
     if position in ("open guard", "half guard", "closed guard") and any(KIND.get(t) == "pass" for t in tags):
         position = "guard passing"  # passing tags mean its from the top, about getting past that guard
@@ -163,7 +190,7 @@ class Tags:
                     continue
                 tags, direct = topics[key]
                 chapters.setdefault(vid, []).append((float(start or 0), float(end or 0),
-                                                     label(tags, direct, title or "")))
+                                                     label(tags, direct, title or "", rel.rsplit("/", 1)[0])))
         finally:
             db.close()
         with index.lock:
