@@ -32,6 +32,7 @@ from .moments import MATCH_FIELDS, POSITIONS, Moments, parse_youtube
 from .like import like_clip, like_example
 from .pair import in_competition, teach_me
 from .voice import ITEM, Voice
+from .together import Together
 
 state = {}
 
@@ -53,6 +54,7 @@ async def lifespan(app):
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     state.setdefault("examples", Examples(config.DATA_DIR))
+    state.setdefault("together", Together(state["examples"]))
     if "coach" not in state:
         from openai import OpenAI
         client = OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY, timeout=120)
@@ -526,6 +528,29 @@ def get_log(days: int = Query(60, ge=1, le=3650)):
 def delete_log(entry: int):
     state["store"].unlog(entry)
     return {"ok": True}
+
+
+@app.get("/api/together", dependencies=[Depends(logged_in)])
+def together(move: str = Query("", max_length=100)):
+    """What shows up with a technique in the match clips, counted by clips and by matches. No win rates."""
+    t = state["together"]
+    if not move.strip():
+        return {"top": t.top()}
+    name = t.name(move)
+    if not name:
+        return {"missing": f"{move.strip()} doesnt show up in the match clips"}
+    return t.summary(name)
+
+
+@app.get("/api/together/clips", dependencies=[Depends(logged_in)])
+def together_clips(a: str = Query(..., max_length=100), b: str = Query(..., max_length=100),
+                   by: str = Query("clips", pattern="^(clips|matches)$")):
+    t = state["together"]
+    x, y = t.name(a), t.name(b)
+    if not x or not y:
+        raise HTTPException(404, "one of those moves isnt in the match clips")
+    items, total = t.clips(x, y, by)
+    return {"items": items, "total": total}
 
 
 @app.get("/api/review", dependencies=[Depends(logged_in)])
