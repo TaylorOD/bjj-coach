@@ -80,7 +80,8 @@ def run(data, first="", limit=None, retries=2):
                     status, count = process(db, root, path, report, retries=retries)
                 except (ValueError, KeyError, TypeError, OSError, RuntimeError, http.client.HTTPException) as exc:
                     report("failed", index=i, video=video, error=str(exc)[:160])
-                    errors += 1
+                    # an intro or a stretching talk with nothing to teach is a right answer, not an outage
+                    errors += not str(exc).startswith("No teaching moments")
                     if errors >= 5:
                         raise RuntimeError("Five consecutive failures. Check Ollama and the log before resuming.") from exc
                     continue
