@@ -64,3 +64,16 @@ def test_lock_and_pause(tmp_path):
     (tmp_path / "pause-lessons").touch()
     run(tmp_path)
     assert '"paused"' in (tmp_path / "lesson-progress.jsonl").read_text()
+
+
+def test_intros_with_nothing_to_teach_dont_stop_the_batch(tmp_path, monkeypatch):
+    import scripts.batch_lessons as batch
+    (tmp_path / "transcripts").mkdir()
+    for i in range(7):
+        (tmp_path / "transcripts" / f"intro {i}.txt").write_text("[00:00:01 to 00:00:05] welcome\n")
+
+    def nothing(*args, **kwargs):
+        raise ValueError("No teaching moments found. Keeping any previous draft.")
+    monkeypatch.setattr(batch, "process", nothing)
+    run(tmp_path)
+    assert '"finished"' in (tmp_path / "lesson-progress.jsonl").read_text()
