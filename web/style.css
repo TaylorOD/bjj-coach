@@ -109,7 +109,7 @@ footer { border-top:1px solid var(--line); padding:10px 0 14px; padding-bottom:m
   body { font-size:16px }
   .wrap { padding:0 14px }
   /* 16px stops iPhones zooming in when you tap a box */
-  input, textarea, select, #source, #only { font-size:16px }
+  input, textarea, select, #source, #only, .matchFilters select, .matchFilters input { font-size:16px }
   .todayCard { flex-direction:row; gap:12px; padding:10px; border-radius:14px; align-items:center }
   .todayCard .thumb { width:132px }
   .todayBody b { font-size:16px }
@@ -190,6 +190,14 @@ header .logo { width:26px; height:26px; flex:none }
 .drawerLabel { color:var(--soft); font-size:12px; padding:18px 10px 6px }
 #drawer .filters { display:flex; flex-direction:column; gap:8px; padding:0 4px }
 #drawer #only, #drawer #source, #drawer #shows { width:100%; font-size:16px }
+/* athlete, event, year, gi, weight and belt for the match clips */
+.matchFilters select, .matchFilters input { font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); min-width:0; width:100% }
+#drawer .matchFilters { display:grid; grid-template-columns:1fr 1fr }
+#drawer .matchFilters select, #drawer .matchFilters input { font-size:16px }
+.matchFilters [data-mf=athlete] { grid-column:1 / -1 }
+.matchFilters .mfClear { justify-self:start; font-size:13px; padding:6px 2px }
+.togetherFilters { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin:0 0 14px }
+@media (min-width:601px) { .togetherFilters { grid-template-columns:repeat(3, 1fr) } .togetherFilters [data-mf=athlete] { grid-column:auto } }
 .home .hello { margin:36px auto 18px; text-align:center }
 .hello b { display:block; font-size:24px; line-height:1.25; margin-bottom:6px; font-weight:650 }
 .hello span { font-size:15px }
@@ -429,6 +437,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
   .row { display:grid; grid-template-columns:repeat(5, 1fr); overflow:visible; scroll-snap-type:none }
   .row .tile { width:auto; min-width:0 }
   .row .tile:nth-child(n+6) { display:none }
+  .togetherFilters { grid-template-columns:2fr repeat(5, 1fr) auto }
+  .togetherFilters [data-mf=athlete] { grid-column:auto }
   .todayCard { padding:18px; gap:22px }
   .todayCard .thumb { width:360px }
   .todayBody b { font-size:22px }

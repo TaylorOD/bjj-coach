@@ -22,7 +22,50 @@ $('#menuBtn').onclick = () => drawer($('#drawer').hidden);
 $('#drawer').onclick = e => { if (e.target.id === 'drawer' || e.target.closest('.item')) drawer(false); };
 // where videos live and what they show are picked apart, and sent together like youtube+match
 const srcValue = () => [$('#source').value, $('#shows').value].filter(Boolean).join('+');
-const filtered = () => $('#menuBtn').classList.toggle('on', !!(srcValue() || $('#only').value.trim()));
+const filtered = () => $('#menuBtn').classList.toggle('on', !!(srcValue() || $('#only').value.trim() || Object.keys(matchF).length));
+
+// who, where and when for the match clips: athlete, event, year, gi, weight and belt. theyre filters, not tags.
+// one set of choices, shown in the menu and on Techniques together, kept in step
+let matchF = {};
+let facets = null;
+const MF = [['athlete', 'Any athlete'], ['event', 'Any event'], ['year', 'Any year'], ['gi', 'Gi or no gi'],
+  ['weight', 'Any weight'], ['belt', 'Any belt']];
+const pretty = (k, v) => (k === 'belt' ? v.replace(/belt$/, ' belt') : v).replace(/^./, c => c.toUpperCase());
+const mfRedraw = new Set();
+function setMatchF(k, v) {
+  if (v) matchF[k] = v; else delete matchF[k];
+  document.querySelectorAll(`[data-mf="${k}"]`).forEach(e => { if (e.value !== (v || '')) e.value = v || ''; });
+  document.querySelectorAll('.mfClear').forEach(b => b.hidden = !Object.keys(matchF).length);
+  filtered();
+}
+async function fillMatchFilters(box, onChange) {
+  if (!facets) {
+    facets = await (await api('/api/match-filters')).json();
+    $('#athleteNames').innerHTML = facets.athlete.map(a => `<option value="${esc(a.name)}">`).join('');
+  }
+  box.innerHTML = '';
+  for (const [k, any] of MF) {
+    let el;
+    if (k === 'athlete') {
+      el = Object.assign(document.createElement('input'), {placeholder: any, autocomplete: 'off', type: 'search'});
+      el.setAttribute('list', 'athleteNames');
+    } else {
+      el = document.createElement('select');
+      el.innerHTML = `<option value="">${any}</option>` +
+        facets[k].map(o => `<option value="${esc(o.name)}">${esc(pretty(k, o.name))}</option>`).join('');
+    }
+    el.dataset.mf = k;
+    el.title = any;
+    el.setAttribute('aria-label', any);
+    el.value = matchF[k] || '';
+    el.addEventListener('change', () => { setMatchF(k, el.value.trim()); mfRedraw.forEach(f => f()); });
+    box.append(el);
+  }
+  const clear = Object.assign(document.createElement('button'), {className: 'link mfClear', type: 'button', textContent: 'Clear', hidden: !Object.keys(matchF).length});
+  clear.onclick = () => { MF.forEach(([k]) => setMatchF(k, '')); mfRedraw.forEach(f => f()); };
+  box.append(clear);
+  if (onChange) mfRedraw.add(onChange);
+}
 $('#source').addEventListener('change', filtered);
 $('#shows').addEventListener('change', filtered);
 $('#only').addEventListener('input', filtered);
@@ -252,7 +295,7 @@ const matchLine = g => [g.event, (g.date || '').slice(0, 4), g.gi, g.result].fil
 // moments from real matches and short breakdowns, shown under the clips. they play on YouTube when there is a video
 async function examples(bot, q) {
   let list = [];
-  try { list = await (await api('/api/examples?' + new URLSearchParams({q, source: srcValue()}))).json(); } catch { return; }
+  try { list = await (await api('/api/examples?' + new URLSearchParams({q, source: srcValue(), ...matchF}))).json(); } catch { return; }
   if (!list.length) return;
   const box = div('examples');
   box.append(div('exHead', 'From real matches and breakdowns'));
@@ -801,11 +844,12 @@ async function showTogether(start) {
   f.className = 'togetherForm';
   f.innerHTML = `<input name="move" placeholder="a technique, like: kimura" autocomplete="off"><button class="primary">Look</button>`;
   const out = div('');
-  bot.append(f, out);
+  const fb = div('matchFilters togetherFilters');
+  bot.append(f, fb, out);
   const look = async move => {
     f.move.value = move;
     out.innerHTML = '<div class="note">counting...</div>';
-    const r = await (await api('/api/together?' + new URLSearchParams({move}))).json();
+    const r = await (await api('/api/together?' + new URLSearchParams({move, ...matchF}))).json();
     out.innerHTML = '';
     if (r.top) {
       out.append(div('note', 'Pick one to see what shows up with it. These are the techniques in the most matches.'));
@@ -832,7 +876,7 @@ async function showTogether(start) {
       row.querySelector('.name').onclick = () => look(w.move);
       row.querySelectorAll('[data-by]').forEach(b => b.onclick = () => {
         row.querySelectorAll('[data-by]').forEach(x => x.classList.toggle('on', x === b && !b.classList.contains('on')));
-        clipList(row, b.dataset.by, '/api/together/clips?' + new URLSearchParams({a: r.move, b: w.move, by: b.dataset.by}),
+        clipList(row, b.dataset.by, '/api/together/clips?' + new URLSearchParams({a: r.move, b: w.move, by: b.dataset.by, ...matchF}),
           b.dataset.by === 'clips' ? `${r.move} and ${w.move} in one clip` : `matches with ${r.move} and ${w.move}`,
           x => {
             const shown = b.dataset.by === 'clips' ? x.items.length : new Set(x.items.map(i => i.match)).size;
@@ -843,6 +887,9 @@ async function showTogether(start) {
     }
   };
   f.onsubmit = e => { e.preventDefault(); look(f.move.value.trim()).catch(fail); };
+  // the menu has the same filters, so a change there redraws this too, while it's on the page
+  const redraw = () => { if (bot.isConnected) look(f.move.value.trim()).catch(fail); else mfRedraw.delete(redraw); };
+  await fillMatchFilters(fb, redraw);
   bot.scrollIntoView({block: 'start'});
   await look(start || '');
 }
@@ -1690,6 +1737,7 @@ $('#logout').onclick = () => {
 };
 
 const start = () => Promise.all([
+  fillMatchFilters($('#drawerMatch')).catch(() => {}),
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
   api('/api/voice').then(r => r.json()).then(v => { voices = new Set(v.items); voiceTo = v.to; }).catch(() => {}),
   showHome(),
