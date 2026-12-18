@@ -60,3 +60,24 @@ def test_a_folder_plays_in_my_order_with_my_own_moments_and_remembers_where_i_wa
     assert order() == ["c8", "c7"]
     client.post(f"/api/folders/{f}/items/delete", json={"item": "c8"})
     assert client.get(f"/api/folders/{f}").json()["last"] is None  # it isnt in there any more
+
+
+def test_a_match_clip_sits_in_a_folder_next_to_a_lesson(client, monkeypatch):
+    from app import main
+
+    class Ex:
+        def one(self, xid):
+            if xid != "abc123":
+                return None
+            return {"id": "xabc123", "example": True, "course": "In competition", "video": "Foot sweep",
+                    "youtube": "ezsAnwP6yWY", "start": 240, "end": 244, "match": None, "game": None}
+    monkeypatch.setitem(main.state, "examples", Ex())
+    client.post("/api/saved", json={"clip_id": 7})
+    fid = client.post("/api/folders", json={"name": "Tuesday"}).json()["id"]
+    for item in ("c7", "xabc123", "xgone"):
+        assert client.post(f"/api/folders/{fid}/items", json={"item": item}).status_code == 200
+    items = client.get(f"/api/folders/{fid}").json()["items"]
+    assert [i["item"] for i in items] == ["c7", "xabc123"]  # one thats gone from OutlierDB is left out
+    assert items[1]["youtube"] == "ezsAnwP6yWY" and items[1]["start"] == 240
+    assert client.post(f"/api/folders/{fid}/played", json={"item": "xabc123"}).status_code == 200
+    assert client.post(f"/api/folders/{fid}/items", json={"item": "x/../etc"}).status_code == 422

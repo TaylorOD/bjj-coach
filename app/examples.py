@@ -133,6 +133,20 @@ class Examples:
                 h["owned"] = self.owned[h["id"][1:]]
         return out
 
+    def one(self, xid):
+        """One match clip or breakdown by its OutlierDB id, shaped like a clip. None if its not there."""
+        if not self.db:
+            return None
+        cur = self.db.execute("select * from ex where id=?", (xid,))
+        row = cur.fetchone()
+        if not row:
+            return None
+        h = self._hit(dict(zip([d[0] for d in cur.description], row)))
+        h["game"] = self.matches([h["match"]]).get(h["match"])
+        if xid in self.owned:
+            h["owned"] = self.owned[xid]
+        return h
+
     MATCH_COLS = ("id", "title", "player1", "player2", "event", "date", "sport", "gi", "result", "video_url",
                   "youtube", "url")
 
