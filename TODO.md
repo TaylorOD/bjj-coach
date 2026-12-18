@@ -17,8 +17,6 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 ## Later if useful
 37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it. This starts with you marking moments on a few silent clips
 
-<!-- keeps the numbers -->
-39. School accounts, weekly classes and shared curriculums only if the coach grows past just me. Test that students cant open my notes or private videos. Waits until someone besides you uses it
 
 ## First release check
 Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
