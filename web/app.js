@@ -201,8 +201,14 @@ async function examples(bot, q) {
       <div class="exTitle">${esc(h.video)}</div>
       ${h.text ? `<div class="text">${esc(h.text)}</div>` : ''}
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
+      ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
+        `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
       <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
     if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
+    d.querySelectorAll('.exMore .chip').forEach(b => b.onclick = () => {
+      const m = h.more[+b.dataset.i];
+      play({...h, start: m.start, end: m.end, text: m.text});
+    });
     box.append(d);
   }
   bot.append(box);
