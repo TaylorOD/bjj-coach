@@ -408,8 +408,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .togetherTop { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
 .togetherHead { display:grid; gap:4px; margin-bottom:8px }
 .togetherHead b { font-size:18px }
-.togetherRow { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--line) }
-.togetherRow .name { justify-self:start; text-align:left; padding:0; font-size:16px }
+.togetherRow { display:grid; grid-template-columns:auto auto 1fr; gap:6px 8px; align-items:center; padding:8px 0; border-top:1px solid var(--line) }
+.togetherRow .name { justify-self:start; text-align:left; padding:0; font-size:16px; grid-column:1 / -1; max-width:100%; overflow-wrap:anywhere }
 .togetherRow .chip { font-size:13px; white-space:nowrap }
 .togetherRow .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
 .togetherRow .chip:disabled { opacity:.4 }
