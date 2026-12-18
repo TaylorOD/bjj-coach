@@ -13,8 +13,6 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 7. After a good batch comes in, rebuild the index, copy it to the NAS and tag the new clips
 
 ## Tags
-9. One tag list for everything: the OutlierDB technique tags in bjj-transcripts/outlierdb/tags.txt. scripts/lesson_tags.py maps lesson chapters onto it in lesson-tags.sqlite, and the coach's evidence already reads it. Run the scan on all chapters once the chapter batch is done, then copy lesson-tags.sqlite to the NAS next to lessons.sqlite
-10. Copy a fresh lessons.sqlite and lesson-tags.sqlite to the NAS when the chapter batch is done, so Together shows every chapter
 12. Retire the old tagger (position, kind, title and the 1 to 5 score). The tagcheck fix file in bjj-transcripts/tagcheck gets dropped with it
 
 ## Later if useful
@@ -28,6 +26,7 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 
 ## Done
 
+* Every chapter of my instructionals is tagged (43,522 from 1,349 videos). Together ranks direct tags first, then the title, then what the instructor says out loud, and the NAS has the fresh files
 * Techniques together shows the chapters of my instructionals that teach the move, next to what shows up with it in matches
 * Athlete, event, year, gi, weight and belt filters in Together and search
 * The caption pull starts with OutlierDB's breakdown videos and takes turns across channels, so B Team gets pulled too
