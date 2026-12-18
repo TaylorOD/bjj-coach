@@ -35,6 +35,9 @@ class Store:
             # and time like saved clips do, so the log survives an index rebuild
             self.db.execute("create table if not exists practice (id integer primary key autoincrement, item text not null, "
                             "status text not null, failed text not null default '', at real not null, rel text, start real)")
+            # today's clip: what was shown each day, so it stays all day and isnt shown again tomorrow
+            self.db.execute("create table if not exists daily (day text primary key, item text not null, why text not null)")
+            self.db.execute("create table if not exists snooze (item text primary key, until real not null)")
             have = {r[1] for r in self.db.execute("pragma table_info(folders)")}
             if "last" not in have:  # where I stopped playing it, so another device picks up there
                 self.db.execute("alter table folders add column last text")
@@ -188,3 +191,29 @@ class Store:
         """A logged clip has a new window id after a rebuild."""
         with self.lock, self.db:
             self.db.execute("update practice set item=? where item=?", (new, old))
+
+    # today's clip
+
+    def picked(self, day):
+        with self.lock:
+            row = self.db.execute("select item from daily where day=?", (day,)).fetchone()
+        return row[0] if row else None
+
+    def picked_why(self, day):
+        with self.lock:
+            row = self.db.execute("select why from daily where day=?", (day,)).fetchone()
+        return row[0] if row else ""
+
+    def pick(self, day, item, why):
+        with self.lock, self.db:
+            self.db.execute("insert into daily (day, item, why) values (?, ?, ?) on conflict(day) do update "
+                            "set item=excluded.item, why=excluded.why", (day, item, why))
+
+    def snooze(self, item, until):
+        with self.lock, self.db:
+            self.db.execute("insert into snooze (item, until) values (?, ?) on conflict(item) do update set until=excluded.until",
+                            (item, until))
+
+    def snoozed(self, now):
+        with self.lock:
+            return {r[0] for r in self.db.execute("select item from snooze where until > ?", (now,))}

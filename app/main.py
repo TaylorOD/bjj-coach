@@ -25,7 +25,7 @@ from .index import SOURCE, split_source, Index
 from .browse import Tags, added, browse, whats_new
 from .examples import Examples
 from .evidence import Evidence
-from .daily import daily
+from .daily import SNOOZE_DAYS, daily
 from .plans import make_plan
 from .store import Store
 from .moments import MATCH_FIELDS, POSITIONS, Moments, parse_youtube
@@ -223,7 +223,8 @@ def new_clips():
 @app.get("/api/daily", dependencies=[Depends(logged_in)])
 def daily_clip():
     """Today's clip to study, or null until the clips are tagged."""
-    return daily(state["tags"], state["store"], index())
+    return daily(state["tags"], state["store"], index(), moment=moment_hit)
+
 
 
 @app.get("/api/examples", dependencies=[Depends(logged_in)])
@@ -525,6 +526,13 @@ def get_log(days: int = Query(60, ge=1, le=3650)):
 def delete_log(entry: int):
     state["store"].unlog(entry)
     return {"ok": True}
+
+
+@app.post("/api/daily/snooze", dependencies=[Depends(logged_in)])
+def snooze_daily(body: ItemIn):
+    """Keeps a clip out of Today's clip for a week, and picks another for today."""
+    state["store"].snooze(body.item, time.time() + SNOOZE_DAYS * 86400)
+    return daily(state["tags"], state["store"], index(), moment=moment_hit)
 
 
 class MoveIn(ItemIn):

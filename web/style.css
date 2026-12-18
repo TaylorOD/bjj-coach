@@ -388,3 +388,4 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .logEntry.tried .logTag { color:#7fd08a; border-color:#7fd08a55 }
 .logEntry.revisit .logTag { color:#f0b45a; border-color:#f0b45a55 }
 .failed { color:var(--ink); font-size:14px }
+.todayBody .snooze { align-self:flex-start; padding:0; font-size:13px; color:var(--soft); margin-top:4px }
