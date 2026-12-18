@@ -250,3 +250,16 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .exMore { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px }
 .exMore span { color:var(--soft); font-size:13px; margin-right:2px }
 .exMore .chip { padding:4px 10px; font-size:13px; font-variant-numeric:tabular-nums }
+
+/* my YouTube links */
+.linkForm { display:flex; gap:8px; margin:6px 0 4px }
+.linkForm input { flex:1; min-width:0; font-size:16px }
+.source:empty { display:none }
+.source { margin:12px 0 18px }
+.sourceHead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:8px }
+.sourceHead .open { color:var(--soft); font-size:13px; white-space:nowrap }
+.sourceMedia iframe { width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000; display:block }
+.sourceList .note { margin:14px 0 6px }
+.sourceRow { display:flex; gap:12px; align-items:center; padding:8px; border-radius:12px; cursor:pointer }
+.sourceRow:hover { background:var(--card) }
+.sourceRow .thumb { width:112px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; flex:none }

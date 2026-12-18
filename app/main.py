@@ -1,6 +1,8 @@
 """The BJJ Coach API and page."""
 import asyncio
 import json
+import urllib.parse
+import urllib.request
 import secrets
 import shutil
 import subprocess
@@ -22,6 +24,7 @@ from .examples import Examples
 from .daily import daily
 from .plans import make_plan
 from .store import Store
+from .moments import Moments, parse_youtube
 
 state = {}
 
@@ -37,6 +40,7 @@ async def lifespan(app):
     state.setdefault("limiter", Limiter())
     (config.STATE_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
     state.setdefault("store", Store(config.STATE_DIR))
+    state.setdefault("moments", Moments(state["store"].db, state["store"].lock))
     state.setdefault("tags", Tags(config.STATE_DIR))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
@@ -271,6 +275,47 @@ def save(body: Save):
 def unsave(clip_id: int):
     state["store"].unsave(clip_id)
     return {"ok": True}
+
+
+class LinkIn(BaseModel):
+    url: str = Field(min_length=1, max_length=500)
+
+
+def youtube_title(vid):
+    """The video's title from YouTube's oEmbed, or empty if YouTube cant be reached."""
+    url = "https://www.youtube.com/oembed?" + urllib.parse.urlencode(
+        {"url": "https://www.youtube.com/watch?v=" + vid, "format": "json"})
+    try:
+        with urllib.request.urlopen(url, timeout=5) as r:
+            return json.loads(r.read().decode())["title"][:300]
+    except Exception:
+        return ""
+
+
+@app.post("/api/sources", dependencies=[Depends(logged_in)])
+def add_link(body: LinkIn):
+    """A pasted YouTube link becomes a source I can mark moments in. Pasting the same video again finds it."""
+    got = parse_youtube(body.url)
+    if not got:
+        raise HTTPException(400, "that doesnt look like a YouTube link")
+    vid, start = got
+    moments = state["moments"]
+    known = next((s for s in moments.sources() if s["kind"] == "youtube" and s["key"] == vid), None)
+    src = known or moments.add_source("youtube", vid, youtube_title(vid))
+    return {**src, "start": start}
+
+
+@app.get("/api/sources", dependencies=[Depends(logged_in)])
+def sources():
+    return state["moments"].sources()
+
+
+@app.get("/api/sources/{source_id}", dependencies=[Depends(logged_in)])
+def source(source_id: int):
+    try:
+        return state["moments"].source(source_id)
+    except KeyError:
+        raise HTTPException(404, "no video with that id")
 
 
 class Message(BaseModel):
