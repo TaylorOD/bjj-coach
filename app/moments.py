@@ -4,13 +4,17 @@ index, so rebuilding it never breaks them.
 A source is one video, from a YouTube link I pasted or a file in my library. The same video pasted twice,
 from a share link and a watch link say, is still one source.
 """
+import json
 import re
 import secrets
 import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
+from .tag import POSITIONS as TAGGED
 from .terms import norm, terms
+
+POSITIONS = [p for p in TAGGED if p != "other"]
 
 SKIP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
         "does", "can", "are", "about", "there", "then", "get", "out", "off", "show", "find"}
@@ -91,6 +95,12 @@ class Moments:
             self.db.execute("create table if not exists moments (id text primary key, source integer not null, "
                             "start real not null, end real not null, note text not null default '', "
                             "tags text not null default '', made_at real not null, updated_at real not null)")
+            # what happens, piece by piece: where it starts, the moves, how they react, where it ends, and
+            # whether it was only tried or it landed. moves keep what I typed next to the usual name
+            have = {r[1] for r in self.db.execute("pragma table_info(moments)")}
+            for col in ("from_pos", "moves", "reaction", "to_pos", "result"):
+                if col not in have:
+                    self.db.execute(f"alter table moments add column {col} text not null default ''")
 
     def add_source(self, kind, key, title=""):
         """The source for this video, made the first time it's added."""
@@ -156,6 +166,46 @@ class Moments:
         return "m" + secrets.token_hex(5)
 
     COLS = ("id", "source", "start", "end", "note", "tags", "made_at", "updated_at")
+    DETAIL = ("from_pos", "moves", "reaction", "to_pos", "result")
+    RESULTS = ("", "attempt", "finish")
+
+    @staticmethod
+    def named(said):
+        """{name, said}: the usual name for a move next to how I wrote it, like armbar for juji gatame."""
+        said = " ".join((said or "").split())[:80]
+        found = terms().find(terms().fix(said)) if said else []
+        return {"name": found[0] if found else norm(said), "said": said}
+
+    def detail(self, from_pos=None, moves=None, reaction=None, to_pos=None, result=None):
+        """The structured part of a moment, cleaned up and ready to store. None leaves a field alone."""
+        out = {}
+        for key, val in (("from_pos", from_pos), ("to_pos", to_pos)):
+            if val is not None:
+                val = norm(val)
+                if val and val not in POSITIONS:
+                    raise ValueError(f"{val} isnt a position I know")
+                out[key] = val
+        if moves is not None:
+            seen, kept = set(), []
+            for said in moves:
+                m = self.named(said)
+                if m["name"] and m["name"] not in seen:
+                    seen.add(m["name"])
+                    kept.append(m)
+            out["moves"] = json.dumps(kept[:6])
+        if reaction is not None:
+            out["reaction"] = json.dumps(self.named(reaction)) if reaction.strip() else ""
+        if result is not None:
+            if result not in self.RESULTS:
+                raise ValueError("result is attempt, finish or blank")
+            out["result"] = result
+        return out
+
+    def _row(self, r):
+        m = dict(zip(self.COLS + self.DETAIL, r))
+        m["moves"] = json.loads(m["moves"]) if m["moves"] else []
+        m["reaction"] = json.loads(m["reaction"]) if m["reaction"] else None
+        return m
 
     @staticmethod
     def check(start, end):
@@ -164,30 +214,34 @@ class Moments:
         if end - start > 3600:
             raise ValueError("a moment can be an hour long at most")
 
-    def add(self, source, start, end, note="", tags=""):
+    def add(self, source, start, end, note="", tags="", **detail):
         """A new moment in a video. A second one in the same video is its own moment."""
         self.source(source)
         self.check(start, end)
+        extra = self.detail(**detail)
         mid, now = self.new_id(), time.time()
+        cols = ("id", "source", "start", "end", "note", "tags", "made_at", "updated_at") + tuple(extra)
         with self.lock, self.db:
-            self.db.execute("insert into moments values (?, ?, ?, ?, ?, ?, ?, ?)",
-                            (mid, source, start, end, note.strip(), tags.strip(), now, now))
+            self.db.execute(f"insert into moments ({', '.join(cols)}) values ({', '.join('?' * len(cols))})",
+                            (mid, source, start, end, note.strip(), tags.strip(), now, now, *extra.values()))
         return self.moment(mid)
 
     def moment(self, mid):
         with self.lock:
-            row = self.db.execute("select * from moments where id=?", (mid,)).fetchone()
+            row = self.db.execute(f"select {', '.join(self.COLS + self.DETAIL)} from moments where id=?", (mid,)).fetchone()
         if not row:
             raise KeyError(mid)
-        return dict(zip(self.COLS, row))
+        return self._row(row)
 
     def update(self, mid, **changes):
         m = self.moment(mid)
+        extra = self.detail(**{k: changes.pop(k) for k in self.DETAIL if k in changes})
         m.update({k: v for k, v in changes.items() if v is not None})
         self.check(m["start"], m["end"])
+        sets = ", ".join(f"{k}=?" for k in extra)
         with self.lock, self.db:
-            self.db.execute("update moments set start=?, end=?, note=?, tags=?, updated_at=? where id=?",
-                            (m["start"], m["end"], m["note"].strip(), m["tags"].strip(), time.time(), mid))
+            self.db.execute(f"update moments set start=?, end=?, note=?, tags=?, updated_at=?{', ' + sets if sets else ''} where id=?",
+                            (m["start"], m["end"], m["note"].strip(), m["tags"].strip(), time.time(), *extra.values(), mid))
         return self.moment(mid)
 
     def delete(self, mid):
@@ -196,8 +250,9 @@ class Moments:
 
     def in_source(self, source):
         with self.lock:
-            rows = self.db.execute("select * from moments where source=? order by start", (source,)).fetchall()
-        return [dict(zip(self.COLS, r)) for r in rows]
+            rows = self.db.execute(f"select {', '.join(self.COLS + self.DETAIL)} from moments where source=? order by start",
+                                   (source,)).fetchall()
+        return [self._row(r) for r in rows]
 
     def search(self, q, n=12):
         """My moments whose note, tags or video title talk about the question. Every name of a move counts,
@@ -209,12 +264,16 @@ class Moments:
         if not names and not words:
             return []
         with self.lock:
-            rows = self.db.execute("select m.*, s.kind, s.key, s.title from moments m join sources s on s.id = m.source").fetchall()
+            cols = ", ".join("m." + c for c in self.COLS + self.DETAIL)
+            rows = self.db.execute(f"select {cols}, s.kind, s.key, s.title from moments m join sources s on s.id = m.source").fetchall()
         out = []
         for r in rows:
-            m = dict(zip(self.COLS + ("kind", "key", "title"), r))
-            hay = " " + norm(" ".join((m["note"], m["tags"], m["title"]))) + " "
-            mine = " " + norm(" ".join((m["note"], m["tags"]))) + " "
+            m = self._row(r[:len(self.COLS + self.DETAIL)])
+            m.update(zip(("kind", "key", "title"), r[len(self.COLS + self.DETAIL):]))
+            said = [x[k] for x in m["moves"] + ([m["reaction"]] if m["reaction"] else []) for k in ("name", "said")]
+            parts = " ".join([m["note"], m["tags"], m["from_pos"], m["to_pos"], m["result"]] + said)
+            hay = " " + norm(parts + " " + m["title"]) + " "
+            mine = " " + norm(parts) + " "
             score = 0
             for nm in names:
                 if f" {nm} " in hay:

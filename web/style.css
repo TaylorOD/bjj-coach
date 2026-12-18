@@ -328,3 +328,11 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .fixNote { white-space:pre-wrap; background:var(--me); border-radius:10px; padding:8px 10px; font-size:14px }
 .fixRow .linkForm { margin:0 }
 .fixEmpty { margin:10px 0 }
+.moreTags { border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin:2px 0 }
+.moreTags summary { cursor:pointer; font-size:14px; color:var(--soft) }
+.moreTags[open] summary { margin-bottom:8px }
+.moreTags label { display:grid; gap:4px; font-size:13px; color:var(--soft); margin-bottom:8px }
+.moreTags select, .moreTags input { font-size:16px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink) }
+.resultPick { display:flex; gap:8px }
+.resultPick .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
+.detailLine { display:block; font-size:13px; color:var(--soft); margin-top:2px }
