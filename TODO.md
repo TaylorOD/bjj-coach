@@ -3,7 +3,7 @@
 The big question: can I watch somebody teach a foot sweep, see it happen in competition, and save both for Tuesday?
 
 ## Now
-1. Resources that point at paid instructionals (no YouTube link) name the course and timestamp, so link them to videos in my library when I own them
+1. Buy the courses in docs/courses-to-buy.md, then rerun `python -m scripts.link_courses` and copy outlierdb/owned.json to the NAS
 
 ## Waiting on Taylor
 4. New copies of the 3 damaged videos in needs-new-copy.md
@@ -30,6 +30,8 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
 
 ## Done
+
+* Breakdowns of paid courses I own play from my copy at the same moment (215 of them), and the rest are listed in docs/courses-to-buy.md
 * Light and dark switch by Log out, belt logo next to the title, and wider pages on tablets and desktops
 * Techniques together uses every OutlierDB tag as is, not just the move names we knew
 * Import a local OutlierDB JSON with a preview first, keyed on its ids, with review and undo per import

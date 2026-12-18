@@ -303,16 +303,21 @@ async function examples(bot, q) {
     const d = div('hit ex');
     const tags = h.tags.filter(t => !['technique', 'concept', 'sequence'].includes(t)).slice(0, 4).map(t => '#' + t).join(' ');
     d.innerHTML = `<div class="body"><div class="top"><span class="exKind">${esc(h.course)}</span>
-      ${h.youtube ? `<span class="time">${stamp(h.start)}</span>` : ''}</div>
+      ${h.youtube || h.mine ? `<span class="time">${stamp(h.mine && !h.youtube ? h.mine.start : h.start)}</span>` : ''}</div>
       <div class="exTitle">${esc(h.video)}</div>
       ${h.game ? `<div class="exGame">${esc(matchLine(h.game))}</div>` : ''}
       ${h.text ? `<div class="text">${esc(h.text)}</div>` : ''}
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
-      ${!h.youtube && h.outside ? watchOn(h.outside) : ''}
+      ${h.mine ? `<div class="watchOn mine"><button class="link playMine" title="${esc(h.mine.course)}">From my copy: ${esc(h.mine.video)}, ${stamp(h.mine.start)}</button></div>`
+        : !h.youtube && h.outside ? watchOn(h.outside) : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
         `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
-      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button>${h.kind === 'match' ? '<button class="pairBtn">Teach me this</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
+      <div class="actions">${h.youtube || h.mine ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button>${h.kind === 'match' ? '<button class="pairBtn">Teach me this</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
     if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
+    else if (h.mine) {
+      d.prepend(thumbImg(h.mine));
+      d.querySelectorAll('.play, .playMine').forEach(b => b.onclick = () => play(h.mine));
+    }
     d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
     d.querySelector('.pairBtn')?.addEventListener('click', () => otherSide(d.querySelector('.body'), h, 'Lessons on this'));
     d.querySelector('.whole')?.addEventListener('click', () => showMatch(h.match, h.start).catch(err => add(div('err', 'that didnt work: ' + err.message))));

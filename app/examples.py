@@ -4,6 +4,7 @@ The instructionals explain a move. These show it happening, so an answer about t
 can come with a few times someone actually hit it in competition.
 """
 import difflib
+import json
 import re
 from collections import Counter
 import sqlite3
@@ -66,6 +67,9 @@ class Examples:
     def __init__(self, data_dir):
         path = Path(data_dir) / "outlierdb" / "examples.sqlite"
         self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False) if path.exists() else None
+        # breakdowns of paid courses I own, linked to the same moment in my copy by scripts/link_courses.py
+        owned = Path(data_dir) / "outlierdb" / "owned.json"
+        self.owned = json.loads(owned.read_text(encoding="utf-8")) if owned.is_file() else {}
 
     def count(self):
         return self.db.execute("select count(*) from ex").fetchone()[0] if self.db else 0
@@ -88,26 +92,30 @@ class Examples:
             return []
         # kind picks matches ("sequence") or breakdowns ("resource") only
         only = " and ex.kind = '" + kind + "'" if kind in ("sequence", "resource") else ""
+        # playable ones first: on YouTube, or a course I own. sorted here, since the database doesnt know what I own
         sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only +
-               " order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
+               " order by bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
               "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only + " order by bm25(ex_fts) limit ?"
         allowed = self.allowed(filters)
         rows, cols = [], []
         for m in (match, fallback):
             try:
-                cur = self.db.execute(sql, (m, n * (8 if allowed is None else 200)))
+                cur = self.db.execute(sql, (m, n * (16 if allowed is None else 200)))
                 rows, cols = cur.fetchall(), [d[0] for d in cur.description]
             except sqlite3.OperationalError:
                 rows = []
             if allowed is not None:
                 rows = [r for r in rows if r[0] in allowed]
+            if playable_first and rows:
+                yt = cols.index("youtube")
+                rows.sort(key=lambda r: not (r[yt] or r[0] in self.owned))
             if rows:
                 break
         # one card per video. other good moments in the same video ride along as "more"
         out, by_video = [], {}
         for r in rows:
             h = self._hit(dict(zip(cols, r)))
-            key = h["youtube"] or h["video"]
+            key = h["youtube"] or (self.owned.get(h["id"][1:]) or {}).get("rel") or h["video"]
             if key in by_video:
                 first = by_video[key]
                 if len(first["more"]) < 4 and all(abs(m["start"] - h["start"]) > 20 for m in first["more"] + [first]):
@@ -121,6 +129,8 @@ class Examples:
         for h in out:
             h["more"].sort(key=lambda m: m["start"])
             h["game"] = games.get(h["match"])
+            if h["id"][1:] in self.owned:
+                h["owned"] = self.owned[h["id"][1:]]
         return out
 
     MATCH_COLS = ("id", "title", "player1", "player2", "event", "date", "sport", "gi", "result", "video_url",
