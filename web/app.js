@@ -626,20 +626,27 @@ function shelf(s, fresh) {
 }
 
 // one clip a day, at the top of the home page
-async function showToday() {
+async function showToday(given) {
   const box = $('#inner .home .today');
   if (!box) return;
-  const c = await (await api('/api/daily')).json();
+  const c = given || await (await api('/api/daily')).json();
   box.innerHTML = '';
   if (!c) return;
   const d = div('todayCard'), img = thumbImg(c), body = div('todayBody');
   body.innerHTML = `<div class="note">Today's clip, ${esc(c.why)}</div><b>${esc(cap(c.title))}</b>
-    <div class="note">${esc(c.course)}, ${stamp(c.start)}</div>
-    <div class="actions"><button class="primary play">Play</button><button class="save"></button></div>
-    <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>`;
+    <div class="note">${esc(c.mine ? 'Your moment' : c.course)}, ${stamp(Math.floor(c.start))}</div>
+    <div class="actions"><button class="primary play">Play</button>${c.mine ? '' : '<button class="save"></button>'}</div>
+    ${c.mine ? '' : '<textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>'}
+    <button class="link snooze">Not this one, snooze it a week</button>`;
   body.querySelector('.play').onclick = () => play(c);
+  body.querySelector('.snooze').onclick = async () => {
+    const next = await (await api('/api/daily/snooze', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({item: c.item})})).json();
+    showToday(next || null);
+  };
   d.append(img, body);
-  saveControls(d, c);
+  if (!c.mine) saveControls(d, c);
+  logButton(body.querySelector('.actions'), c.item, body.querySelector('.actions'));
   box.append(d);
 }
 

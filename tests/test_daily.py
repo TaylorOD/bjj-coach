@@ -45,3 +45,43 @@ def test_saving_todays_clip_keeps_it(client):
 
 def test_daily_needs_login(anon):
     assert anon.get("/api/daily").status_code == 401
+
+
+def ts(d, hour=12):
+    return datetime.datetime.combine(d, datetime.time(hour)).timestamp()
+
+
+def run(d):
+    return daily(main.state["tags"], main.state["store"], main.index(), d, moment=main.moment_hit)
+
+
+def test_never_yesterdays_clip(client):
+    tag([(7, "turtle", "control", "hooks", 5), (8, "turtle", "transition", "roll", 5)])
+    picks = [run(DAY + datetime.timedelta(d))["id"] for d in range(20)]
+    assert all(a != b for a, b in zip(picks, picks[1:]))
+
+
+def test_brings_back_what_i_struggled_with_until_it_goes_well(client):
+    tag([(7, "turtle", "control", "hooks", 5), (8, "turtle", "transition", "roll", 5),
+         (10, "standing", "takedown", "grips", 5), (11, "closed guard", "submission", "kimura", 5)])
+    store = main.state["store"]
+    store.log("c10", "tried", "kept getting sprawled on", at=ts(DAY - datetime.timedelta(days=3)))
+    days = [run(DAY + datetime.timedelta(d)) for d in range(20)]
+    back = [d for d in days if d["item"] == "c10" and "you tried this on" in d["why"]]
+    assert len(back) >= 4 and "kept getting sprawled on" in back[0]["why"]
+
+    store.log("c10", "tried", "", at=ts(DAY + datetime.timedelta(days=20), 6))  # went fine this time
+    later = [run(DAY + datetime.timedelta(d)) for d in range(21, 40)]
+    assert not any("you tried this on" in d["why"] for d in later)
+
+
+def test_snooze_swaps_todays_clip_and_keeps_it_away(client, monkeypatch):
+    tag([(7, "turtle", "control", "hooks", 5), (8, "turtle", "transition", "roll", 5),
+         (10, "standing", "takedown", "grips", 5)])
+    monkeypatch.setattr(time, "time", lambda: ts(DAY, 8))
+    monkeypatch.setattr(datetime, "date", type("D", (datetime.date,), {"today": classmethod(lambda c: DAY)}))
+    first = client.get("/api/daily").json()
+    other = client.post("/api/daily/snooze", json={"item": first["item"]}).json()
+    assert other["item"] != first["item"]
+    assert client.get("/api/daily").json()["item"] == other["item"]
+    assert first["item"] not in {run(DAY + datetime.timedelta(d))["item"] for d in range(1, 6)}
