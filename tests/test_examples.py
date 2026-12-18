@@ -63,3 +63,23 @@ def test_full_export_keeps_every_clip_with_its_note_and_video(tmp_path):
     assert hits[0]["youtube"] == "CCCCCCCCCCC" and (hits[0]["start"], hits[0]["end"]) == (379, 384)
     assert hits[0]["course"] == "In competition" and "front headlock" in hits[0]["text"]
     assert hits[1]["youtube"] == "" and hits[1]["who"] == "Gordon Ryan" and hits[1]["tags"] == ["footsweep"]
+
+
+def test_one_card_per_video_with_its_other_moments(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    clips = [{"id": f"c{i}", "note": f"foot sweep detail {i}", "hashtags": ["footsweep"], "startingTimestamp": t,
+              "endingTimestamp": t + 20, "url": "u"} for i, t in enumerate([98, 216, 68, 175, 26])]
+    one = {"title": "How to hit a foot sweep", "footageType": "Resource", "videoURL": "https://youtu.be/DDDDDDDDDDD",
+           "videoId": "DDDDDDDDDDD", "instructor": "Someone", "url": "u", "clips": clips}
+    two = {"title": "A vs B", "footageType": "Competition", "videoURL": "https://youtu.be/EEEEEEEEEEE",
+           "videoId": "EEEEEEEEEEE", "instructor": None, "url": "u",
+           "clips": [{"id": "m1", "note": "nice foot sweep", "hashtags": ["footsweep"], "startingTimestamp": 40,
+                      "endingTimestamp": 45, "url": "u"}]}
+    (d / "export.jsonl").write_text(json.dumps(one) + "\n" + json.dumps(two), encoding="utf-8")
+    build_export(d / "export.jsonl", d / "examples.sqlite")
+    hits = Examples(tmp_path).find("foot sweep")
+    assert len(hits) == 2 and len({h["youtube"] for h in hits}) == 2
+    lesson = next(h for h in hits if h["youtube"] == "DDDDDDDDDDD")
+    assert len(lesson["more"]) == 4
+    assert [m["start"] for m in lesson["more"]] == sorted(m["start"] for m in lesson["more"])

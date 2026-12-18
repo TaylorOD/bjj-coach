@@ -4,7 +4,6 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 
 ## Now
 1. Resources that point at paid instructionals (no YouTube link) name the course and timestamp, so link them to videos in my library when I own them
-2. Match examples show the same video over and over, like one foot sweep breakdown 5 times. Show each video once
 
 ## Waiting on Taylor
 4. New copies of the 3 damaged videos in needs-new-copy.md
@@ -70,6 +69,7 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 40. Shut off the local test server on the PC when we're done testing
 
 ## Done
+* Match examples show each video once, with its other good moments as times you can tap
 * The coach has its own address, bjj.tail071028.ts.net, and taylordorsett.com/bjj-coach goes there. The old truenas-nas address still works
 * Full OutlierDB export in, 35,517 clips. Purple belt favicon. No more zooming into the ask box
 * Renamed the repo to bjj-coach, so the link is taylordorsett.com/bjj-coach. The old /bjj_coach link forwards to it

@@ -45,12 +45,28 @@ class Examples:
         rows = []
         for m in (match, fallback):
             try:
-                rows = self.db.execute(sql, (m, n)).fetchall()
+                rows = self.db.execute(sql, (m, n * 8)).fetchall()
             except sqlite3.OperationalError:
                 rows = []
             if rows:
                 break
-        return [self._hit(dict(zip(cols, r))) for r in rows]
+        # one card per video. other good moments in the same video ride along as "more"
+        out, by_video = [], {}
+        for r in rows:
+            h = self._hit(dict(zip(cols, r)))
+            key = h["youtube"] or h["video"]
+            if key in by_video:
+                first = by_video[key]
+                if len(first["more"]) < 4 and all(abs(m["start"] - h["start"]) > 20 for m in first["more"] + [first]):
+                    first["more"].append({"start": h["start"], "end": h["end"], "text": h["text"]})
+                continue
+            if len(out) < n:
+                h["more"] = []
+                by_video[key] = h
+                out.append(h)
+        for h in out:
+            h["more"].sort(key=lambda m: m["start"])
+        return out
 
     @staticmethod
     def _hit(r):
