@@ -280,3 +280,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .momentTags { width:100%; box-sizing:border-box; font-size:16px }
 .momentText .exTags { display:block; margin-top:2px }
 .examples.mine { margin:4px 0 14px }
+.watchList { display:grid; gap:6px; margin:6px 0 16px }
+.watchList button { display:flex; align-items:center; width:100%; min-height:46px; padding:10px 12px; gap:10px; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:12px; white-space:normal }
+.watchList button:hover { border-color:var(--accent) }
+.watchTitle { flex:1; overflow-wrap:anywhere; font-size:14px }
+.watchTime { font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--accent) }
