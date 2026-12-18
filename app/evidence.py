@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from .index import split_source
 from .terms import norm, terms
 
 
@@ -52,7 +53,7 @@ class Evidence:
 
     def lessons(self, query, only="", source="", limit=2):
         moves = names(query)
-        if source == "youtube" or not moves or not self.path.is_file():
+        if split_source(source)[0] == "youtube" or split_source(source)[1] == "match" or not moves or not self.path.is_file():
             return []
         allowed = self.index.videos_matching(only) if only else None
         if not only and (people := self.index.who(query)):
@@ -80,7 +81,7 @@ class Evidence:
     def matches(self, query, athlete="", source="", limit=5):
         moves = names(query)
         db = self.examples.db
-        if source == "mine" or db is None or not moves:
+        if split_source(source)[0] == "mine" or split_source(source)[1] == "lesson" or db is None or not moves:
             return []
         compact = [m.replace(" ", "") for m in moves]
         expr = "description : " + phrases(moves) + " OR tags : " + phrases(compact)

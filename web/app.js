@@ -20,8 +20,11 @@ async function markWords(q) {
 const drawer = open => { $('#drawer').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', open); };
 $('#menuBtn').onclick = () => drawer($('#drawer').hidden);
 $('#drawer').onclick = e => { if (e.target.id === 'drawer' || e.target.closest('.item')) drawer(false); };
-const filtered = () => $('#menuBtn').classList.toggle('on', !!($('#source').value || $('#only').value.trim()));
+// where videos live and what they show are picked apart, and sent together like youtube+match
+const srcValue = () => [$('#source').value, $('#shows').value].filter(Boolean).join('+');
+const filtered = () => $('#menuBtn').classList.toggle('on', !!(srcValue() || $('#only').value.trim()));
 $('#source').addEventListener('change', filtered);
+$('#shows').addEventListener('change', filtered);
 $('#only').addEventListener('input', filtered);
 
 let token = localStorage.getItem('bjj_token') || '';
@@ -242,7 +245,7 @@ const matchLine = g => [g.event, (g.date || '').slice(0, 4), g.gi, g.result].fil
 // moments from real matches and short breakdowns, shown under the clips. they play on YouTube when there is a video
 async function examples(bot, q) {
   let list = [];
-  try { list = await (await api('/api/examples?' + new URLSearchParams({q}))).json(); } catch { return; }
+  try { list = await (await api('/api/examples?' + new URLSearchParams({q, source: srcValue()}))).json(); } catch { return; }
   if (!list.length) return;
   const box = div('examples');
   box.append(div('exHead', 'From real matches and breakdowns'));
@@ -352,7 +355,7 @@ async function showHome() {
   const box = $('#inner .home .browse');
   if (!box) return;
   const picked = filter.position || filter.kind;
-  const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim(), source: $('#source').value}))).json();
+  const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim(), source: srcValue()}))).json();
   box.innerHTML = '';
   if (!r.tagged) {
     box.append(div('note center', 'Shelves of the best clips show up here once the clips are tagged.'));
@@ -456,7 +459,7 @@ async function showCompare() {
     e.preventDefault();
     out.innerHTML = '<div class="note">looking...</div>';
     const q = {topic: f.topic.value.trim(), a: f.a.value, b: f.b.value};
-    const r = await (await api('/api/compare?' + new URLSearchParams({...q, source: $('#source').value}))).json();
+    const r = await (await api('/api/compare?' + new URLSearchParams({...q, source: srcValue()}))).json();
     out.innerHTML = '';
     const words = await markWords(q.topic);
     for (const name of [q.a, q.b]) out.append(side(name, r[name] || [], words));
@@ -837,7 +840,7 @@ async function makePlan(q) {
   const steps = div('steps'), box = div('answer', 'thinking...');
   bot.append(steps, box);
   const r = await api('/api/plans', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({topic: q, only: $('#only').value.trim(), source: $('#source').value})});
+    body: JSON.stringify({topic: q, only: $('#only').value.trim(), source: srcValue()})});
   await lines(r, e => {
     if (e.status) { steps.append(div('', e.status)); }
     if (e.error) box.innerHTML = '<span class="err">' + esc(e.error) + '</span>';
@@ -858,9 +861,9 @@ async function search(q) {
   const bot = add(div('bot'));
   const t0 = performance.now();
   const [hits, words] = await Promise.all([
-    api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value})).then(r => r.json()),
+    api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: srcValue()})).then(r => r.json()),
     markWords(q)]);
-  const count = div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`);
+  const count = div('note', hits.length ? `${hits.length} spots in ${Math.round(performance.now() - t0)} ms` : 'Nothing in your videos for this' + (srcValue() ? ' with these filters' : ''));
   bot.append(count, clipCards(hits, words, false));
   await myMoments(bot, q, count);
   await examples(bot, q);
@@ -935,7 +938,7 @@ async function ask(q) {
   bot.append(steps, box);
   let text = '', hits = [], failed = false, checkedMatches = false;
   const r = await api('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({q, history, only: $('#only').value.trim(), source: $('#source').value})});
+    body: JSON.stringify({q, history, only: $('#only').value.trim(), source: srcValue()})});
   await lines(r, e => {
     if (e.tool === 'search_matches') checkedMatches = true;
     if (e.tool) { steps.append(div('', describeStep(e))); text = ''; box.textContent = 'thinking...'; }
@@ -949,7 +952,7 @@ async function ask(q) {
   watchList(bot, hits);
   await myMoments(bot, q);
   const clips = clipsSection(bot, hits, words);
-  if (!checkedMatches && $('#source').value !== 'mine') examples(bot, q);
+  if (!checkedMatches && $('#source').value !== 'mine' && $('#shows').value !== 'lesson') examples(bot, q);
   box.onclick = e => {
     const c = e.target.closest('.cite');
     if (!c) return;
@@ -1004,8 +1007,10 @@ $('#newChat').onclick = () => {
 $('#only').onchange = () => showHome().catch(() => {});
 // remember which videos to look in
 $('#source').value = localStorage.getItem('source') || '';
+$('#shows').value = localStorage.getItem('shows') || '';
 filtered();
 $('#source').onchange = () => { localStorage.setItem('source', $('#source').value); showHome().catch(() => {}); };
+$('#shows').onchange = () => { localStorage.setItem('shows', $('#shows').value); showHome().catch(() => {}); };
 $('#savedBtn').onclick = () => showSaved().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 $('#closePlayer').onclick = closePlayer;
 $('#player').onclick = e => { if (e.target.id === 'player') closePlayer(); };

@@ -19,6 +19,19 @@ VIDEO_EXT = re.compile(r"\.(mp4|mkv|avi|mov|m4v|wmv|webm|ts|mpg|mpeg|flv)$", re.
 # public videos keep their YouTube link as the source and play on YouTube
 YOUTUBE = re.compile(r"^https://www\.youtube\.com/watch\?v=([\w-]{11})$")
 YT_ID = re.compile(r"\s*\[[\w-]{11}\]$")
+VS = re.compile(r"\s(vs\.?|v\.?)\s", re.I)
+# the source filter: where a video lives, what it shows, or both like "youtube+match"
+SOURCE = "^(|mine|youtube|lesson|match|mine\\+lesson|mine\\+match|youtube\\+lesson|youtube\\+match)$"
+
+
+def split_source(source):
+    where = what = ""
+    for part in (source or "").split("+"):
+        if part in ("mine", "youtube"):
+            where = part
+        elif part in ("lesson", "match"):
+            what = part
+    return where, what
 # common words that happen to be an instructor's name
 NOT_NAMES = {"couch", "elder"}
 
@@ -96,12 +109,30 @@ class Index:
         found |= {short[w] for w in re.findall(r"[a-z']+", low) if w in short}
         return found
 
+    @staticmethod
+    def shows(rel, src):
+        """What a video shows: "match" for a competition on YouTube, like "A vs B", else "lesson".
+        My own instructionals are all lessons."""
+        if YOUTUBE.match(src or "") and VS.search(YT_ID.sub("", rel.split("/")[-1])):
+            return "match"
+        return "lesson"
+
     def from_source(self, source):
-        """Video ids from my own instructionals ("mine"), from YouTube ("youtube"), or None for both."""
-        if source not in ("mine", "youtube"):
+        """Video ids by where they live and what they show, or None for everything.
+        Where is "mine" (my instructionals on the NAS) or "youtube". What is "lesson" or "match".
+        Both can be given, like "youtube+match"."""
+        where, what = split_source(source)
+        if not where and not what:
             return None
-        yt = source == "youtube"
-        return {vid for vid, (_, src, *_) in self.videos.items() if bool(YOUTUBE.match(src or "")) == yt}
+        out = set()
+        for vid, (rel, src, *_) in self.videos.items():
+            yt = bool(YOUTUBE.match(src or ""))
+            if where and yt != (where == "youtube"):
+                continue
+            if what and self.shows(rel, src) != what:
+                continue
+            out.add(vid)
+        return out
 
     def videos_matching(self, text):
         low = text.lower()
@@ -177,10 +208,10 @@ class Index:
         parts = rel.split("/")
         yt = YOUTUBE.match(source or "")
         if yt:
-            return {"id": cid, "video_id": vid, "rel": rel, "course": " / ".join(parts[:-1]), "video": YT_ID.sub("", parts[-1]),
+            return {"id": cid, "video_id": vid, "rel": rel, "shows": self.shows(rel, source), "course": " / ".join(parts[:-1]), "video": YT_ID.sub("", parts[-1]),
                     "type": "youtube", "youtube": yt.group(1), "start": start, "end": end,
                     "length": length, "text": text, "damaged": False}
-        return {"id": cid, "video_id": vid, "rel": rel, "course": " / ".join(parts[:-1]) or parts[0],
+        return {"id": cid, "video_id": vid, "rel": rel, "shows": "lesson", "course": " / ".join(parts[:-1]) or parts[0],
                 "video": VIDEO_EXT.sub("", parts[-1]), "type": Path(parts[-1]).suffix.lower().lstrip("."),
                 "start": start, "end": end,
                 "length": length, "text": text, "damaged": bool(damaged)}
