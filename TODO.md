@@ -7,7 +7,6 @@
 
 ## Waiting on Taylor
 4. Nicer address than truenas-nas.tail071028.ts.net, like giving the coach its own Tailscale name (bjj.tail071028.ts.net)
-5. taylordorsett.com/bjj-coach instead of /bjj_coach, by renaming the repo and adding a redirect for the old link
 6. New copies of the 3 damaged videos in needs-new-copy.md
 
 ## Public videos
@@ -25,4 +24,5 @@
 14. Shut off the local test server on the PC when we're done testing
 
 ## Done
+* Renamed the repo to bjj-coach, so the link is taylordorsett.com/bjj-coach. The old /bjj_coach link forwards to it
 Fixed index and the last three PRs deployed to the NAS. Mussolini lock now says it isnt in the library. Phone layout redone in a chat app style. Real match examples added to search and answers.
