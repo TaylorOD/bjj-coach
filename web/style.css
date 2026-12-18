@@ -365,3 +365,9 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .folderTools .link:disabled { opacity:.35 }
 .folderList .step.last .stepN { color:var(--accent) }
 .momentRow .toFolder { font-size:16px; padding:4px 8px; background:var(--card); color:var(--soft); border:1px solid var(--line); border-radius:8px }
+.voice { display:grid; gap:8px; justify-items:start; margin-top:8px; grid-column:1 / -1 }
+.voice[hidden] { display:none }
+.voice audio { width:100%; max-width:420px; height:40px }
+.voiceRow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px }
+.voiceRow .link { padding:0; font-size:14px }
+.momentRow .voice { flex-basis:100% }

@@ -30,6 +30,7 @@ from .store import Store
 from .moments import MATCH_FIELDS, POSITIONS, Moments, parse_youtube
 from .like import like_clip, like_example
 from .pair import in_competition, teach_me
+from .voice import ITEM, Voice
 
 state = {}
 
@@ -46,6 +47,7 @@ async def lifespan(app):
     (config.STATE_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
     state.setdefault("store", Store(config.STATE_DIR))
     state.setdefault("moments", Moments(state["store"].db, state["store"].lock))
+    state.setdefault("voice", Voice(state["store"].db, config.STATE_DIR, state["store"].lock))
     state.setdefault("tags", Tags(config.STATE_DIR))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
@@ -323,14 +325,15 @@ class Save(BaseModel):
 @app.get("/api/saved", dependencies=[Depends(logged_in)])
 def saved():
     """Saved clips, newest first, each with its note."""
-    out, where = [], state["store"].folders_of()
+    out, where, voices = [], state["store"].folders_of(), set(state["voice"].items())
     for clip, note, at, rel, start in state["store"].saved():
         hit = refind(clip, rel, start)
         if not hit:
             continue
         if hit["id"] != clip or rel is None:
             state["store"].moved(clip, hit["id"], hit["rel"], hit["start"])
-        out.append({**hit, "note": note, "saved_at": at, "folders": where.get(f"c{hit['id']}", [])})
+        out.append({**hit, "note": note, "saved_at": at, "folders": where.get(f"c{hit['id']}", []),
+                    "voice": f"c{hit['id']}" in voices})
     return out
 
 
@@ -362,6 +365,7 @@ def save(body: Save):
 @app.post("/api/saved/{clip_id}/delete", dependencies=[Depends(logged_in)])
 def unsave(clip_id: int):
     state["store"].unsave(clip_id)
+    state["voice"].delete(f"c{clip_id}")
     return {"ok": True}
 
 
@@ -639,7 +643,68 @@ def edit_moment(moment_id: str, body: MomentEdit):
 def delete_moment(moment_id: str):
     state["moments"].delete(moment_id)
     state["store"].unfile_everywhere(moment_id)
+    if ITEM.match(moment_id):
+        state["voice"].delete(moment_id)
     return {"ok": True}
+
+
+def voice_item(item):
+    if not ITEM.match(item):
+        raise HTTPException(404, "no note like that")
+    return item
+
+
+@app.get("/api/voice", dependencies=[Depends(logged_in)])
+def voice_notes():
+    """Which notes have a recording, and where Write it out would send one, so the page can say so before asking."""
+    return {"items": state["voice"].items(), "to": urllib.parse.urlsplit(config.LLM_BASE_URL).hostname or "the model service"}
+
+
+@app.post("/api/voice/{item}", dependencies=[Depends(logged_in)])
+async def add_voice(item: str, request: Request):
+    voice_item(item)
+    data = await request.body()
+    try:
+        state["voice"].save(item, data, request.headers.get("content-type", ""))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.get("/api/voice/{item}", dependencies=[Depends(logged_in)])
+def get_voice(item: str):
+    got = state["voice"].get(voice_item(item))
+    if not got:
+        raise HTTPException(404, "no recording on that note")
+    return FileResponse(got[0], media_type=got[1], headers={"Cache-Control": "private, no-store"})
+
+
+@app.post("/api/voice/{item}/delete", dependencies=[Depends(logged_in)])
+def delete_voice(item: str):
+    state["voice"].delete(voice_item(item))
+    return {"ok": True}
+
+
+class SendIn(BaseModel):
+    send: bool = False
+
+
+@app.post("/api/voice/{item}/text", dependencies=[Depends(logged_in)])
+def voice_text(item: str, body: SendIn):
+    """Writes a recording out as text. Only when the page asked me first and I said yes."""
+    if body.send is not True:
+        raise HTTPException(400, "say yes first, the recording only leaves the NAS when you ok it")
+    got = state["voice"].get(voice_item(item))
+    if not got:
+        raise HTTPException(404, "no recording on that note")
+    path, mime = got
+    try:
+        r = state["coach"].client.audio.transcriptions.create(
+            model=config.TRANSCRIBE_MODEL, file=(path.name, path.read_bytes(), mime))
+    except Exception as e:
+        why = "that service cant write out audio" if type(e).__name__ == "NotFoundError" else type(e).__name__
+        raise HTTPException(502, f"couldnt write it out ({why}), type the note instead")
+    return {"text": (getattr(r, "text", "") or "").strip()}
 
 
 class Message(BaseModel):
