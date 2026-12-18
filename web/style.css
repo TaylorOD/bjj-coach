@@ -1,6 +1,6 @@
-:root { --bg:#f6f5f2; --card:#fff; --ink:#1c1c1c; --soft:#6b6b6b; --line:#e3e1dc; --accent:#1f5fbf; --mark:#fff0a8; --me:#e8eefb; --bad:#b5442c }
+:root { --bg:#ffffff; --card:#f7f7f5; --ink:#1c1c1c; --soft:#6b6b6b; --line:#e5e5e2; --accent:#1f5fbf; --mark:#fff0a8; --me:#f0f0ee; --bad:#b5442c }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#161616; --card:#202020; --ink:#ececec; --soft:#9a9a9a; --line:#333; --accent:#7aa7ff; --mark:#5a4b00; --me:#24324a; --bad:#ff8a70 }
+  :root { --bg:#1a1a1a; --card:#262626; --ink:#ececec; --soft:#9a9a9a; --line:#333; --accent:#7aa7ff; --mark:#5a4b00; --me:#2f2f2f; --bad:#ff8a70 }
 }
 * { box-sizing:border-box }
 html, body { height:100%; overflow-x:hidden; -webkit-text-size-adjust:100% }
@@ -10,11 +10,6 @@ header { border-bottom:1px solid var(--line); padding:10px 0; padding-top:max(10
 header .wrap { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 h1 { font-size:17px; margin:0; font-weight:600 }
 #info { color:var(--soft); font-size:13px; flex:1 }
-.filters { display:contents }
-#menuBtn { display:none }
-#menuBtn.on { color:var(--accent); border-color:var(--accent) }
-.hello .long { display:block }
-.hello .short { display:none }
 input, textarea { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 #only { width:200px; font-size:14px }
 #source { font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
@@ -26,7 +21,6 @@ button:disabled { opacity:.5; cursor:default }
 .hello b { color:var(--ink) }
 .home .hello { margin:28px auto 18px }
 .note.center { text-align:center }
-.homeLinks { text-align:center; margin:-6px 0 16px }
 .compareForm { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px }
 .compareForm input { flex:1; min-width:200px }
 .compareForm select { font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
@@ -99,12 +93,8 @@ mark { background:var(--mark); color:inherit; border-radius:2px }
 .cite { display:inline-block; min-width:20px; padding:0 5px; margin:0 1px; border-radius:6px; background:var(--accent); color:#fff; font-size:12px; font-weight:600; text-align:center; cursor:pointer; vertical-align:1px }
 .toggle { background:none; border:none; color:var(--accent); padding:6px 2px; font-size:13px }
 footer { border-top:1px solid var(--line); padding:10px 0 14px; padding-bottom:max(14px, env(safe-area-inset-bottom)) }
-footer form { display:flex; gap:8px; align-items:flex-end }
-.go { display:flex; gap:8px }
-.go .primary { order:-1 }
 #q { flex:1; resize:none; min-height:44px; max-height:160px }
 @media (max-width:600px) {
-  #info { display:none }
   .tile { width:150px }
   .compare { grid-template-columns:1fr }
   .compareForm input { flex:1 1 55%; min-width:0; order:0 }
@@ -117,37 +107,17 @@ footer form { display:flex; gap:8px; align-items:flex-end }
   .wrap { padding:0 14px }
   /* 16px stops iPhones zooming in when you tap a box */
   input, textarea, select, #source, #only { font-size:16px }
-  header .wrap { gap:8px }
-  header h1 { flex:1; font-size:18px; white-space:nowrap }
-  header button { padding:7px 12px; font-size:14px; border-radius:999px }
-  #menuBtn { display:block }
-  .filters { display:none }
-  .menuOpen .filters { display:flex; flex-basis:100%; gap:8px; flex-wrap:wrap; padding-top:6px }
-  .menuOpen #source { flex:1 1 40% }
-  .menuOpen #only { flex:1 1 55%; width:auto; min-width:0 }
-  .menuOpen #logout { margin-left:auto; border:0; background:none; color:var(--soft); padding:4px 2px }
-  .home .hello { margin:22px auto 18px; text-align:left; max-width:none }
-  .hello b { display:block; font-size:22px; line-height:1.25; margin-bottom:4px }
-  .hello .long { display:none }
-  .hello .short { display:block; font-size:15px }
-  .homeLinks { text-align:left; margin:0 0 18px }
   .todayCard { flex-direction:row; gap:12px; padding:10px; border-radius:14px; align-items:center }
   .todayCard .thumb { width:132px }
   .todayBody b { font-size:16px }
   .todayBody .note { font-size:12px; line-height:1.35 }
   .todayBody .actions { padding-top:6px }
   .shelfHead b { font-size:17px }
-  footer { padding-top:8px }
-  footer form { flex-wrap:wrap; gap:8px }
-  #q { flex-basis:100%; min-height:44px; border-radius:22px; padding:10px 16px }
-  .go { flex-basis:100%; gap:8px }
-  .go button { flex:1; padding:7px 0; border-radius:999px }
   .todayCard .noteIn { display:none }
   .hit { border-radius:14px; padding:12px }
   .hit .text { font-size:15px; line-height:1.5 }
   .actions button { padding:6px 14px; font-size:14px; border-radius:999px }
   .answer { padding:14px; border-radius:14px; font-size:16px; line-height:1.6 }
-  .go .primary { order:0; flex:1.4; font-weight:600 }
   .hit { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px 10px }
   .hit .body { display:contents }
   .thumb { width:112px; grid-row:1 }
@@ -192,3 +162,51 @@ footer form { display:flex; gap:8px; align-items:flex-end }
 #player .err:empty { display:none }
 #player .err { padding:8px 12px; font-size:14px }
 @media (max-width:600px) { #player { padding:0 } #player .sheet { border-radius:0 } }
+
+/* chat app layout: a slim top bar with a side menu, messages without boxes, one rounded box to type in */
+header { border-bottom:0; padding:6px 0; padding-top:max(6px, env(safe-area-inset-top)) }
+header .wrap { gap:4px; flex-wrap:nowrap }
+header h1 { flex:1; text-align:center; font-size:17px }
+.icon { width:40px; height:40px; padding:0; border:0; background:none; border-radius:10px; display:grid; place-items:center; color:var(--ink) }
+.icon:hover { background:var(--card) }
+#menuBtn { position:relative }
+#menuBtn.on::after { content:""; position:absolute; top:8px; right:7px; width:8px; height:8px; border-radius:50%; background:var(--accent) }
+#drawer { position:fixed; inset:0; z-index:8; background:rgba(0,0,0,.45) }
+#drawer[hidden] { display:none }
+#drawer nav { position:absolute; inset:0 auto 0 0; width:min(300px, 84vw); background:var(--bg); border-right:1px solid var(--line);
+  padding:max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:2px; overflow-y:auto }
+.drawerHead { padding:6px 10px 14px; display:flex; flex-direction:column; gap:2px }
+.drawerHead b { font-size:18px }
+#info { flex:none; font-size:12px }
+.item { text-align:left; border:0; background:none; padding:11px 10px; border-radius:10px; font-size:15px }
+.item:hover { background:var(--card) }
+.item.quiet { color:var(--soft); margin-top:auto }
+.drawerLabel { color:var(--soft); font-size:12px; padding:18px 10px 6px }
+#drawer .filters { display:flex; flex-direction:column; gap:8px; padding:0 4px }
+#drawer #only, #drawer #source { width:100%; font-size:16px }
+.home .hello { margin:36px auto 18px; text-align:center }
+.hello b { display:block; font-size:24px; line-height:1.25; margin-bottom:6px; font-weight:650 }
+.hello span { font-size:15px }
+.ideas { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 26px }
+.idea { text-align:left; padding:12px 14px; border-radius:14px; background:none; font-size:14px; line-height:1.35; color:var(--ink) }
+.idea:hover { background:var(--card) }
+.me { background:var(--me); border-radius:20px; padding:10px 16px; max-width:85% }
+.answer { background:none; border:0; padding:4px 2px; border-radius:0; font-size:16px; line-height:1.65 }
+.steps { margin:0 0 8px 2px }
+footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-area-inset-bottom)) }
+.composer { border:1px solid var(--line); background:var(--card); border-radius:24px; padding:6px 6px 6px 8px; box-shadow:0 2px 12px rgba(0,0,0,.08) }
+.composer:focus-within { border-color:var(--soft) }
+#q { width:100%; border:0; background:none; outline:none; padding:8px 10px 4px; min-height:0; font-size:16px; display:block }
+.composerBar { display:flex; align-items:center; gap:8px }
+.modes { display:flex; gap:4px; flex:1 }
+.mode { border:0; background:none; padding:6px 12px; border-radius:999px; font-size:14px; color:var(--soft) }
+.mode.on { background:var(--me); color:var(--ink); font-weight:600 }
+.send { width:36px; height:36px; padding:0; border-radius:50%; border:0; background:var(--ink); color:var(--bg); display:grid; place-items:center; flex:none }
+.send:disabled { opacity:.35 }
+.hit { border-radius:16px }
+@media (max-width:600px) {
+  .ideas { grid-template-columns:1fr }
+  .idea:nth-child(n+4) { display:none }
+  .home .hello { margin:26px auto 16px }
+  .hello b { font-size:22px }
+}
