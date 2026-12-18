@@ -1,7 +1,10 @@
 :root { --bg:#ffffff; --card:#f7f7f5; --ink:#1c1c1c; --soft:#6b6b6b; --line:#e5e5e2; --accent:#1f5fbf; --mark:#fff0a8; --me:#f0f0ee; --bad:#b5442c }
 @media (prefers-color-scheme: dark) {
-  :root { --bg:#1a1a1a; --card:#262626; --ink:#ececec; --soft:#9a9a9a; --line:#333; --accent:#7aa7ff; --mark:#5a4b00; --me:#2f2f2f; --bad:#ff8a70 }
+  :root:not([data-theme=light]) { --bg:#1a1a1a; --card:#262626; --ink:#ececec; --soft:#9a9a9a; --line:#333; --accent:#7aa7ff; --mark:#5a4b00; --me:#2f2f2f; --bad:#ff8a70; color-scheme:dark }
 }
+/* the switch in the menu wins over the phone or computer setting */
+:root[data-theme=dark] { --bg:#1a1a1a; --card:#262626; --ink:#ececec; --soft:#9a9a9a; --line:#333; --accent:#7aa7ff; --mark:#5a4b00; --me:#2f2f2f; --bad:#ff8a70; color-scheme:dark }
+:root[data-theme=light] { color-scheme:light }
 * { box-sizing:border-box }
 html, body { height:100%; overflow-x:hidden; -webkit-text-size-adjust:100% }
 body { margin:0; font:15px/1.55 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); display:flex; flex-direction:column }
@@ -437,3 +440,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
   .row { grid-template-columns:repeat(6, 1fr) }
   .row .tile:nth-child(6) { display:block }
 }
+
+/* light, dark or whatever the device says, in the menu */
+.themes { display:flex; gap:4px; padding:0 4px; margin-top:4px }
+.themes button { flex:1; border:1px solid var(--line); background:none; border-radius:999px; padding:7px 0; font-size:14px; color:var(--soft) }
+.themes button.on { background:var(--me); color:var(--ink); font-weight:600; border-color:var(--soft) }

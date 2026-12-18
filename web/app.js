@@ -1668,6 +1668,15 @@ $('#loginForm').onsubmit = async e => {
   }
 };
 
+// light or dark, or follow the device. kept on this device only
+function setTheme(t) {
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  try { t ? localStorage.setItem('theme', t) : localStorage.removeItem('theme'); } catch (e) {}
+  for (const b of $('#themes').children) b.classList.toggle('on', b.dataset.theme === (t || ''));
+}
+for (const b of $('#themes').children) b.onclick = () => setTheme(b.dataset.theme);
+setTheme(document.documentElement.dataset.theme || '');
+
 $('#logout').onclick = () => {
   token = '';
   localStorage.removeItem('bjj_token');

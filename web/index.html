@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="BJJ Coach">
 <link rel="stylesheet" href="style.css">
+<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
 <meta name="robots" content="noindex">
 </head>
 <body>
@@ -50,6 +51,12 @@
         <option value="match">Competition</option>
       </select>
       <input id="only" placeholder="only in... (Danaher, Turtle)">
+    </div>
+    <div class="drawerLabel">Look</div>
+    <div class="themes" id="themes">
+      <button data-theme="">Auto</button>
+      <button data-theme="light">Light</button>
+      <button data-theme="dark">Dark</button>
     </div>
     <button id="logout" class="item quiet">Log out</button>
   </nav>
