@@ -57,3 +57,9 @@ def test_clean_keeps_tags_in_the_lists():
 
 def test_browse_needs_login(anon):
     assert anon.get("/api/browse").status_code == 401
+
+
+def test_browse_by_source(client):
+    tag([(7, "turtle", "control", "hooks", 5), (12, "turtle", "control", "shoulder clamp", 5)])
+    ids = lambda src: [c["id"] for c in client.get("/api/browse", params={"position": "turtle", "source": src}).json()["clips"]]
+    assert ids("youtube") == [12] and ids("mine") == [7] and sorted(ids("")) == [7, 12]

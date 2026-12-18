@@ -91,6 +91,13 @@ class Index:
         found |= {short[w] for w in re.findall(r"[a-z']+", low) if w in short}
         return found
 
+    def from_source(self, source):
+        """Video ids from my own instructionals ("mine"), from YouTube ("youtube"), or None for both."""
+        if source not in ("mine", "youtube"):
+            return None
+        yt = source == "youtube"
+        return {vid for vid, (_, src, *_) in self.videos.items() if bool(YOUTUBE.match(src or "")) == yt}
+
     def videos_matching(self, text):
         low = text.lower()
         return {vid for vid, (rel, *_) in self.videos.items() if low in rel.lower()}
@@ -118,16 +125,19 @@ class Index:
         top = np.argpartition(-scores, min(n, len(scores) - 1))[:n]
         return top[np.argsort(-scores[top])].tolist()
 
-    def search(self, q, only="", n=30):
+    def search(self, q, only="", n=30, source=""):
         """Best windows for a query. `only` limits it to folders with that text in the name.
-        With no `only`, an instructor named in the query limits it to their videos."""
+        With no `only`, an instructor named in the query limits it to their videos.
+        `source` is "mine" for my own instructionals, "youtube" for public videos, or empty for both."""
         allowed = None
         if only:
             allowed = self.videos_matching(only)
         elif named := self.who(q):
             allowed = {vid for vid, (rel, *_) in self.videos.items()
                        if any(name.lower() in rel.lower() for name in named)} or None
-        pool = 4000 if allowed is not None else 300
+        if (from_src := self.from_source(source)) is not None:
+            allowed = from_src if allowed is None else allowed & from_src
+        pool = 8000 if allowed is not None else 300
         rank = {}
         for ids, weight in ((self._meaning(q, pool), 1.0), (self._keyword(q, pool), 0.6)):
             kept = [i for i in ids if allowed is None or self.chunk_video[i] in allowed]

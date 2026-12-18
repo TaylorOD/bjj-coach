@@ -231,7 +231,7 @@ const filter = {position: '', kind: ''};
 async function showHome() {
   const box = $('#inner .home .browse');
   if (!box) return;
-  const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim()}))).json();
+  const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim(), source: $('#source').value}))).json();
   box.innerHTML = '';
   if (!r.tagged) {
     box.append(div('note center', 'Shelves of the best clips show up here once the clips are tagged.'));
@@ -307,7 +307,7 @@ async function showCompare() {
     e.preventDefault();
     out.innerHTML = '<div class="note">looking...</div>';
     const q = {topic: f.topic.value.trim(), a: f.a.value, b: f.b.value};
-    const r = await (await api('/api/compare?' + new URLSearchParams(q))).json();
+    const r = await (await api('/api/compare?' + new URLSearchParams({...q, source: $('#source').value}))).json();
     out.innerHTML = '';
     for (const name of [q.a, q.b]) out.append(side(name, r[name] || [], wordsOf(q.topic)));
   };
@@ -392,7 +392,7 @@ async function makePlan(q) {
   const steps = div('steps'), box = div('answer', 'thinking...');
   bot.append(steps, box);
   const r = await api('/api/plans', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({topic: q, only: $('#only').value.trim()})});
+    body: JSON.stringify({topic: q, only: $('#only').value.trim(), source: $('#source').value})});
   await lines(r, e => {
     if (e.status) { steps.append(div('', e.status)); }
     if (e.error) box.innerHTML = '<span class="err">' + esc(e.error) + '</span>';
@@ -412,7 +412,7 @@ async function search(q) {
   add(div('me', q));
   const bot = add(div('bot'));
   const t0 = performance.now();
-  const hits = await (await api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim()}))).json();
+  const hits = await (await api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value}))).json();
   bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, wordsOf(q), false));
 }
 
@@ -469,7 +469,7 @@ async function ask(q) {
   bot.append(steps, box);
   let text = '', hits = [], failed = false;
   const r = await api('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({q, history, only: $('#only').value.trim()})});
+    body: JSON.stringify({q, history, only: $('#only').value.trim(), source: $('#source').value})});
   await lines(r, e => {
     if (e.tool) { steps.append(div('', describeStep(e))); text = ''; box.textContent = 'thinking...'; }
     if (e.clips) hits = e.clips;
@@ -522,6 +522,9 @@ $('#newChat').onclick = () => {
 };
 
 $('#only').onchange = () => showHome().catch(() => {});
+// remember which videos to look in
+$('#source').value = localStorage.getItem('source') || '';
+$('#source').onchange = () => { localStorage.setItem('source', $('#source').value); showHome().catch(() => {}); };
 $('#savedBtn').onclick = () => showSaved().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 $('#closePlayer').onclick = closePlayer;
 $('#player').onclick = e => { if (e.target.id === 'player') closePlayer(); };

@@ -12,6 +12,7 @@ h1 { font-size:17px; margin:0; font-weight:600 }
 #info { color:var(--soft); font-size:13px; flex:1 }
 input, textarea { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 #only { width:200px; font-size:14px }
+#source { font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer }
 button.primary { background:var(--accent); border-color:var(--accent); color:#fff }
 button:disabled { opacity:.5; cursor:default }
@@ -113,7 +114,8 @@ footer form { display:flex; gap:8px; align-items:flex-end }
   .thumb { width:112px; grid-row:1 }
   .hit .top { grid-column:2; align-self:center }
   .hit .text, .hit .actions, .hit .ctx, .hit .noteIn { grid-column:1 / -1 }
-  #only { width:100%; order:3 }
+  #only { flex:1; min-width:0; order:3 }
+  #source { order:3 }
   .me { max-width:92% }
 }
 #login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:10; padding:20px }

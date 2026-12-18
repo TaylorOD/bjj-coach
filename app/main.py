@@ -94,8 +94,9 @@ def info():
 
 @app.get("/api/search", dependencies=[Depends(logged_in)])
 def search(q: str = Query(..., min_length=1, max_length=300), only: str = Query("", max_length=100),
+           source: str = Query("", pattern="^(|mine|youtube)$"),
            n: int = Query(30, ge=1, le=60)):
-    return index().search(q, only, n)
+    return index().search(q, only, n, source)
 
 
 @app.get("/api/context/{clip_id}", dependencies=[Depends(logged_in)])
@@ -180,9 +181,9 @@ async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
 
 @app.get("/api/browse", dependencies=[Depends(logged_in)])
 def browse_clips(position: str = Query("", max_length=40), kind: str = Query("", max_length=40),
-                 only: str = Query("", max_length=100)):
+                 only: str = Query("", max_length=100), source: str = Query("", pattern="^(|mine|youtube)$")):
     """Shelves of the best clips by position, or one list when a position or kind is picked."""
-    return browse(state["tags"], index(), position, kind, only)
+    return browse(state["tags"], index(), position, kind, only, source=source)
 
 
 @app.get("/api/daily", dependencies=[Depends(logged_in)])
@@ -200,9 +201,10 @@ def people():
 
 @app.get("/api/compare", dependencies=[Depends(logged_in)])
 def compare(topic: str = Query(..., min_length=1, max_length=300),
-            a: str = Query(..., min_length=1, max_length=100), b: str = Query(..., min_length=1, max_length=100)):
+            a: str = Query(..., min_length=1, max_length=100), b: str = Query(..., min_length=1, max_length=100),
+            source: str = Query("", pattern="^(|mine|youtube)$")):
     """The best clips on one topic from each of two instructors, to watch side by side."""
-    return {name: index().search(topic, name, n=6) for name in (a, b)}
+    return {name: index().search(topic, name, n=6, source=source) for name in (a, b)}
 
 
 class Save(BaseModel):
@@ -247,6 +249,7 @@ class Chat(BaseModel):
     q: str = Field(min_length=1, max_length=1000)
     history: list[Message] = Field(default=[], max_length=40)
     only: str = Field(default="", max_length=100)
+    source: str = Field(default="", pattern="^(|mine|youtube)$")
 
 
 @app.post("/api/chat", dependencies=[Depends(logged_in)])
@@ -256,7 +259,7 @@ def chat(body: Chat):
 
     def events():
         try:
-            for e in coach.answer(body.q, [m.model_dump() for m in body.history], body.only):
+            for e in coach.answer(body.q, [m.model_dump() for m in body.history], body.only, body.source):
                 yield json.dumps(e) + "\n"
         except Exception as e:
             yield json.dumps({"error": f"the coach couldnt answer ({type(e).__name__}: {str(e)[:200]})"}) + "\n"
@@ -268,6 +271,7 @@ def chat(body: Chat):
 class PlanIn(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
     only: str = Field(default="", max_length=100)
+    source: str = Field(default="", pattern="^(|mine|youtube)$")
 
 
 @app.post("/api/plans", dependencies=[Depends(logged_in)])
@@ -277,7 +281,7 @@ def new_plan(body: PlanIn):
 
     def events():
         try:
-            for e in make_plan(coach, body.topic.strip(), body.only.strip()):
+            for e in make_plan(coach, body.topic.strip(), body.only.strip(), body.source):
                 if "plan" in e:
                     e["plan"]["id"] = state["store"].add_plan(e["plan"])
                 yield json.dumps(e) + "\n"

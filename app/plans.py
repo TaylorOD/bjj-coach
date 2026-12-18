@@ -31,7 +31,7 @@ def ask_json(coach, system, user):
     return json.loads(text[text.find("{"):text.rfind("}") + 1])
 
 
-def make_plan(coach, topic, only=""):
+def make_plan(coach, topic, only="", source=""):
     """Yields what it's doing as it goes, then the finished plan."""
     yield {"status": "planning the searches"}
     q = ask_json(coach, QUERIES, topic + (f"\n(Only courses with \"{only}\" in the name.)" if only else ""))
@@ -40,7 +40,7 @@ def make_plan(coach, topic, only=""):
     pool, seen = [], set()
     for s in searches:
         yield {"status": f"searching: {s}"}
-        for hit in coach.index.search(s, only, n=8)[:6]:
+        for hit in coach.index.search(s, only, n=8, source=source)[:6]:
             if hit["id"] not in seen:
                 seen.add(hit["id"])
                 pool.append(hit)
