@@ -360,3 +360,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .folderPick { display:flex; flex-wrap:wrap; gap:8px 16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; grid-column:1 / -1; margin-top:8px }
 .folderPick label { display:flex; align-items:center; gap:6px; font-size:15px }
 .folderPick input { width:18px; height:18px }
+.folderTools { display:flex; gap:16px; margin-top:4px }
+.folderTools .link { padding:0; font-size:13px }
+.folderTools .link:disabled { opacity:.35 }
+.folderList .step.last .stepN { color:var(--accent) }
+.momentRow .toFolder { font-size:16px; padding:4px 8px; background:var(--card); color:var(--soft); border:1px solid var(--line); border-radius:8px }

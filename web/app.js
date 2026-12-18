@@ -189,6 +189,8 @@ function thumbImg(hit) {
 function playStep(i) {
   if (!queue || i < 0 || i >= queue.steps.length) return closePlayer();
   queue.i = i;
+  if (queue.folder) api(`/api/folders/${queue.folder}/played`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({item: queue.steps[i].item})}).catch(() => {});
   play(queue.steps[i], undefined, true);
 }
 
@@ -353,6 +355,49 @@ async function showSaved() {
   bot.scrollIntoView({block: 'start'});
 }
 
+// an open folder: a playlist in my order. it remembers the last clip I played, on any device
+function folderList(f, redraw) {
+  const box = div('plan folderList');
+  const start = Math.max(0, f.items.findIndex(it => it.item === f.last));
+  const playFrom = i => { queue = {steps: f.items, i, folder: f.id}; playStep(i); };
+  const head = div('planHead');
+  const mins = Math.round(f.items.reduce((t, s) => t + s.end - s.start, 0) / 60);
+  head.innerHTML = `<div class="note">${f.items.length} clips, about ${Math.max(1, mins)} minutes</div>`;
+  const go = Object.assign(document.createElement('button'), {className: 'primary',
+    textContent: f.last && start > 0 ? `Pick up at ${start + 1}` : 'Play folder'});
+  go.onclick = () => playFrom(start);
+  head.append(go);
+  if (f.last && start > 0) {
+    const top = Object.assign(document.createElement('button'), {className: 'link', textContent: 'From the start'});
+    top.onclick = () => playFrom(0);
+    head.append(top);
+  }
+  box.append(head);
+  const send = (path, body) => api(`/api/folders/${f.id}/${path}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  f.items.forEach((it, i) => {
+    const row = div('step' + (it.item === f.last ? ' last' : '')), img = thumbImg(it);
+    img.onclick = () => playFrom(i);
+    row.append(div('stepN', String(i + 1)), img);
+    const body = div('stepBody');
+    const title = it.mine ? it.video : (it.title || it.video || it.course);
+    body.innerHTML = `<b>${esc(title)}</b>${it.note ? `<div>${esc(it.note)}</div>` : ''}
+      <div class="note">${it.mine ? 'Your moment, ' : ''}${esc(it.mine ? '' : it.course + ', ')}${stamp(Math.floor(it.start))}${it.item === f.last ? ', last played' : ''}</div>`;
+    const tools = div('folderTools');
+    const btn = (label, off, fn) => {
+      const b = Object.assign(document.createElement('button'), {className: 'link', textContent: label, disabled: off});
+      b.onclick = async () => { b.disabled = true; await fn(); redraw(); };
+      tools.append(b);
+    };
+    btn('Up', i === 0, () => send('move', {item: it.item, to: i - 1}));
+    btn('Down', i === f.items.length - 1, () => send('move', {item: it.item, to: i + 1}));
+    btn('Remove', false, () => send('items/delete', {item: it.item}));
+    body.append(tools);
+    row.append(body);
+    box.append(row);
+  });
+  return box;
+}
+
 // folders in Saved: chips to look at one folder, and a Folders button on each clip to put it in several
 async function drawSaved(area, list, open = null) {
   const folders = await (await api('/api/folders')).json();
@@ -378,9 +423,8 @@ async function drawSaved(area, list, open = null) {
   let shown = list;
   if (open !== null) {
     const f = await (await api('/api/folders/' + open)).json();
-    shown = f.items;
     const head = div('folderHead');
-    head.innerHTML = `<span class="note">${shown.length ? `${shown.length} in ${esc(f.name)}` : `Nothing in ${esc(f.name)} yet. Use Folders on a saved clip to add it.`}</span>`;
+    head.innerHTML = `<span class="note">${f.items.length ? `${f.items.length} in ${esc(f.name)}` : `Nothing in ${esc(f.name)} yet. Use Folders on a saved clip, or Add to folder on one of your moments.`}</span>`;
     const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete folder'});
     del.onclick = async () => {
       if (!confirm(`Delete the folder ${f.name}? Its clips and notes stay in Saved.`)) return;
@@ -389,6 +433,8 @@ async function drawSaved(area, list, open = null) {
     };
     head.append(del);
     area.append(head);
+    if (f.items.length) area.append(folderList(f, () => drawSaved(area, list, open)));
+    return;
   } else {
     area.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
   }
@@ -1068,7 +1114,7 @@ async function openSource(box, src, at) {
   };
   const posOpts = v => ['<option value="">not sure</option>', ...positions.map(p => `<option${p === v ? ' selected' : ''}>${esc(p)}</option>`)].join('');
   const drawList = async () => {
-    const full = await (await api('/api/sources/' + src.id)).json();
+    const [full, folders] = await Promise.all([api('/api/sources/' + src.id).then(r => r.json()), api('/api/folders').then(r => r.json())]);
     if (!positions.length && full.positions) { positions = full.positions; draw(); }
     list.innerHTML = '';
     if (!full.moments.length) { list.append(div('note', 'No moments yet. Play it, then mark where something happens.')); return; }
@@ -1077,10 +1123,25 @@ async function openSource(box, src, at) {
       const row = div('momentRow');
       row.innerHTML = `<button class="link go">${tenths(m.start)} to ${tenths(m.end)}</button>
         <span class="momentText">${esc(m.note || (detailLine(m) ? '' : 'no note'))}${detailLine(m) ? `<span class="detailLine">${esc(detailLine(m))}</span>` : ''}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
-        <button class="link edit">Edit</button><button class="link del">Delete</button>`;
+        <button class="link edit">Edit</button><button class="link del">Delete</button>
+        <select class="toFolder"><option value="">Add to folder</option></select>`;
       row.querySelector('.go').onclick = () => { p.seekTo(m.start, true); p.playVideo(); stopAt = m.end; };
       row.querySelector('.edit').onclick = () => { cur = {...m}; p.seekTo(m.start, true); draw(); mark.scrollIntoView({block: 'center'}); };
       row.querySelector('.del').onclick = async () => { await post('/api/moments/' + m.id + '/delete'); drawList(); };
+      const pick = row.querySelector('.toFolder');
+      for (const f of folders) pick.append(new Option(f.name, f.id));
+      pick.append(new Option('New folder...', 'new'));
+      pick.onchange = async () => {
+        let id = pick.value;
+        if (id === 'new') {
+          const name = prompt('Name the folder');
+          if (!name || !name.trim()) { pick.value = ''; return; }
+          id = (await post('/api/folders', {name: name.trim()}).then(r => r.json())).id;
+        }
+        if (!id) return;
+        await post(`/api/folders/${id}/items`, {item: m.id});
+        drawList();
+      };
       list.append(row);
     }
   };

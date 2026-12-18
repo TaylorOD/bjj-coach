@@ -440,8 +440,43 @@ def folder(folder_id: int):
         f = state["store"].folder(folder_id)
     except KeyError:
         raise HTTPException(404, "no folder with that id")
-    by_id = {f"c{c['id']}": c for c in saved()}
-    return {"id": f["id"], "name": f["name"], "items": [by_id[i] for i in f["items"] if i in by_id]}
+    by_id = {f"c{c['id']}": {**c, "item": f"c{c['id']}"} for c in saved()}
+    items = []
+    for it in f["items"]:
+        if it in by_id:
+            items.append(by_id[it])
+        elif it.startswith("m"):
+            try:
+                m = state["moments"].moment(it)
+                src = state["moments"].source(m["source"])
+            except KeyError:
+                continue
+            if src:
+                items.append({"item": it, "mine": True, "youtube": src["key"], "start": m["start"], "end": m["end"],
+                              "course": "Your moments", "video": src["title"] or " vs ".join(
+                                  x for x in (src.get("player1"), src.get("player2")) if x) or "YouTube link", "text": m["note"],
+                              "note": m["note"], "tags": m["tags"]})
+    return {"id": f["id"], "name": f["name"], "items": items, "last": f["last"]}
+
+
+class MoveIn(ItemIn):
+    to: int = Field(ge=0, le=10000)
+
+
+@app.post("/api/folders/{folder_id}/move", dependencies=[Depends(logged_in)])
+def move_item(folder_id: int, body: MoveIn):
+    try:
+        state["store"].move(folder_id, body.item, body.to)
+    except KeyError:
+        raise HTTPException(404, "thats not in this folder")
+    return {"ok": True}
+
+
+@app.post("/api/folders/{folder_id}/played", dependencies=[Depends(logged_in)])
+def played_item(folder_id: int, body: ItemIn):
+    """Where I am in the folder, so it picks up there on the phone or the laptop."""
+    state["store"].played(folder_id, body.item)
+    return {"ok": True}
 
 
 @app.post("/api/folders/{folder_id}/delete", dependencies=[Depends(logged_in)])
@@ -603,6 +638,7 @@ def edit_moment(moment_id: str, body: MomentEdit):
 @app.post("/api/moments/{moment_id}/delete", dependencies=[Depends(logged_in)])
 def delete_moment(moment_id: str):
     state["moments"].delete(moment_id)
+    state["store"].unfile_everywhere(moment_id)
     return {"ok": True}
 
 
