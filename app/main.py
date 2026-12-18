@@ -234,6 +234,28 @@ def match_page(match_id: str):
     return m
 
 
+@app.get("/api/people/find", dependencies=[Depends(logged_in)])
+def find_people(q: str = Query(..., min_length=1, max_length=100)):
+    """Athletes and events by name, close spellings too."""
+    return state["examples"].find_people(q)
+
+
+@app.get("/api/athletes/{name}", dependencies=[Depends(logged_in)])
+def athlete(name: str):
+    a = state["examples"].athlete(name)
+    if not a:
+        raise HTTPException(404, "no matches with that athlete")
+    return a
+
+
+@app.get("/api/events/{name}", dependencies=[Depends(logged_in)])
+def event(name: str):
+    e = state["examples"].event(name)
+    if not e:
+        raise HTTPException(404, "no matches at that event")
+    return e
+
+
 @app.get("/api/names", dependencies=[Depends(logged_in)])
 def names(q: str = Query(..., min_length=1, max_length=300)):
     """Every name of the moves in a question, so the page can highlight american lock when you typed keylock."""

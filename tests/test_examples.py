@@ -143,3 +143,45 @@ def test_match_page_has_clips_in_order(tmp_path):
     empty = ex.match_page("m2")
     assert empty["clips"] == [] and "flograppling" in empty["video_url"]
     assert ex.match_page("nope") is None
+
+
+def test_who_does_the_move():
+    from app.examples import doer
+    assert doer("PJ has a standing underhook and hits a foot sweep on Kade", "PJ Barch", "Kade Ruotolo") == "PJ Barch"
+    assert doer("Kade snaps down to the front headlock", "PJ Barch", "Kade Ruotolo") == "Kade Ruotolo"
+    assert doer("Barch defends well, Ruotolo keeps attacking", "PJ Barch", "Kade Ruotolo") == "PJ Barch"
+    assert doer("A nice scramble from both", "PJ Barch", "Kade Ruotolo") == ""
+    assert doer("From side control, Kade goes into ground and pound forcing PJ to turn", "PJ Barch", "Kade Ruotolo") == "Kade Ruotolo"
+    assert doer("After a scramble Kade and PJ end up standing", "PJ Barch", "Kade Ruotolo") == ""
+
+
+def test_athlete_and_event_pages(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    clip = lambda i, note: {"id": i, "note": note, "hashtags": ["footsweep", "adcc"], "startingTimestamp": 10,
+                            "endingTimestamp": 15, "url": "u"}
+    games = [
+        {"id": "m1", "title": "PJ Barch vs Kade Ruotolo", "player1": "PJ Barch", "player2": "Kade Ruotolo",
+         "footageType": "Competition", "sport": "No Gi BJJ", "date": "2022-09-27", "url": "u",
+         "clips": [clip("c1", "PJ hits a foot sweep on Kade"), clip("c2", "Kade takes the back of PJ"),
+                   clip("c3", "Both go for a scramble")]},
+        {"id": "m2", "title": "Myoungkyn Choi vs PJ Barch", "footageType": "Competition", "sport": "No Gi BJJ",
+         "date": "2022-06-18", "url": "u", "clips": [clip("c4", "Barch passes")]},
+        {"id": "m3", "title": "João Silva vs Someone Else", "footageType": "Competition", "sport": "Gi BJJ", "url": "u",
+         "clips": []},
+    ]
+    (d / "export.jsonl").write_text("\n".join(json.dumps(g) for g in games), encoding="utf-8")
+    build_export(d / "export.jsonl", d / "examples.sqlite")
+    ex = Examples(tmp_path)
+    a = ex.athlete("pj barch")
+    assert [g["id"] for g in a["matches"]] == ["m1", "m2"] and a["matches"][1]["opponent"] == "Myoungkyn Choi"
+    assert [h["id"] for h in a["doing"]] == ["xc1", "xc4"] and [h["id"] for h in a["unclear"]] == ["xc3"]
+    # the other spelling of Choi finds the same person
+    assert [g["id"] for g in ex.athlete("Myoungkyu Choi")["matches"]] == ["m2"]
+    assert ex.athlete("Tye Ruotolo") is None
+    found = ex.find_people("joao")
+    assert found["athletes"][0]["name"] == "João Silva"
+    assert ex.find_people("adc")["events"][0] == {"name": "ADCC", "matches": 2}
+    assert [g["id"] for g in ex.event("ADCC")["matches"]] == ["m1", "m2"]
+    assert ex.find_people("adcc")["events"][0]["name"] == "ADCC"
+    assert ex.event("Nope") is None

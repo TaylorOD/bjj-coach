@@ -3,8 +3,10 @@
 The instructionals explain a move. These show it happening, so an answer about the kimura trap
 can come with a few times someone actually hit it in competition.
 """
+import difflib
 import re
 import sqlite3
+import unicodedata
 from pathlib import Path
 
 from .terms import norm, terms
@@ -12,6 +14,44 @@ from .terms import norm, terms
 STOP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
         "their", "them", "does", "should", "can", "are", "about", "there", "then", "would", "do", "i", "my", "if",
         "to", "a", "an", "of", "on", "in", "is", "it", "get", "finish", "hit", "set", "up"}
+
+
+def fold(name):
+    """A name without accents, case or dots, so Joao and João, or B.J. and BJ, are the same person."""
+    name = unicodedata.normalize("NFKD", (name or "").replace("'", "").replace("\u2019", "")).encode("ascii", "ignore").decode()
+    return " ".join(re.findall(r"[a-z0-9]+", name.lower().replace(".", "")))
+
+
+def sides(m):
+    """Both athletes in a match, from its fields or else from the "A vs B" title."""
+    p1, p2 = m.get("player1") or "", m.get("player2") or ""
+    if not (p1 and p2):
+        parts = re.split(r"\s+vs\.?\s+", m.get("title") or "", flags=re.I)
+        if len(parts) == 2:
+            p1, p2 = p1 or parts[0], p2 or parts[1]
+    return " ".join(p1.split()), " ".join(p2.split())
+
+
+def doer(note, p1, p2):
+    """Who does the move in a clip note. The player the note starts with, or the only one it names.
+    Empty when it isnt clear, like a note that names neither or names both up front."""
+    text = fold(note)
+    if not text:
+        return ""
+
+    def names(p):
+        f = fold(p).split()
+        return [n for n in {" ".join(f), f[0] if f else "", f[-1] if f else ""} if len(n) > 1 and n != "unknown"]
+    first = {p: min((text.find(n) for n in names(p) if f" {n} " in f" {text} "), default=-1) for p in (p1, p2) if p}
+    found = {p: i for p, i in first.items() if i >= 0}
+    if len(found) == 1:
+        return next(iter(found))
+    if len(found) == 2:
+        # the one named first is usually doing it, unless the note pairs them, like "Kade and PJ scramble"
+        a, b = sorted(found, key=found.get)
+        if not re.search(r"\b(and|&|with)\s*$", text[:found[b]].strip()):
+            return a
+    return ""
 
 
 class Examples:
@@ -101,6 +141,93 @@ class Examples:
                        "tags": [t for t in r["tags"].split() if t not in ("technique", "concept", "sequence")],
                        "url": r["url"]} for r in (dict(zip(cols, x)) for x in cur.fetchall())]
         return m
+
+    def _people(self):
+        """Every athlete name, folded, with the spelling used most and how many matches they're in."""
+        if not hasattr(self, "_names"):
+            seen = {}
+            for m in self._all_matches():
+                for p in sides(m):
+                    if p and fold(p) not in ("", "unknown"):
+                        seen.setdefault(fold(p), {}).setdefault(p, 0)
+                        seen[fold(p)][p] += 1
+            self._names = {k: (max(v, key=v.get), sum(v.values())) for k, v in seen.items()}
+        return self._names
+
+    def _all_matches(self):
+        if not self._has_matches():
+            return []
+        return [dict(zip(self.MATCH_COLS, r)) for r in self.db.execute("select * from matches")]
+
+    def same_person(self, a, b):
+        """Two spellings of one athlete: the same once folded, or one letter or so apart with the same last name."""
+        fa, fb = fold(a), fold(b)
+        if fa == fb:
+            return True
+        if not fa or not fb:
+            return False
+        ratio = difflib.SequenceMatcher(None, fa, fb).ratio()
+        return ratio >= 0.92 or (fa.split()[-1] == fb.split()[-1] and ratio >= 0.85)
+
+    def find_people(self, q, n=12):
+        """Athletes and events whose names match, close spellings too."""
+        fq = fold(q)
+        if not fq:
+            return {"athletes": [], "events": []}
+        people = self._people()
+        hits = [k for k in people if fq in k]
+        hits += [k for k in difflib.get_close_matches(fq, list(people), n=n, cutoff=0.8) if k not in hits]
+        athletes = sorted(({"name": people[k][0], "matches": people[k][1]} for k in hits), key=lambda x: -x["matches"])[:n]
+        events = []
+        if self._has_matches():
+            events = [{"name": e, "matches": c} for e, c in self.db.execute(
+                "select event, count(*) from matches where event != '' group by event order by 2 desc")
+                if fq in fold(e) or fq == "".join(w[0] for w in fold(e).split())]  # wno finds Who's Number One
+        return {"athletes": athletes, "events": events}
+
+    def athlete(self, name):
+        """Every match an athlete is in, either side, and the clips where they do the move.
+        Clips where it isnt clear who does it are kept apart, not guessed."""
+        games = []
+        for m in self._all_matches():
+            p1, p2 = sides(m)
+            me = p1 if p1 and self.same_person(p1, name) else p2 if p2 and self.same_person(p2, name) else ""
+            if me:
+                games.append({**m, "me": me, "opponent": p2 if me == p1 else p1})
+        if not games:
+            return None
+        games.sort(key=lambda g: g["date"] or "", reverse=True)
+        doing, unclear = [], []
+        by_id = {g["id"]: g for g in games}
+        ids = list(by_id)
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            cur = self.db.execute(f"select * from ex where match in ({','.join('?' * len(chunk))}) order by start", chunk)
+            cols = [d[0] for d in cur.description]
+            for r in (dict(zip(cols, x)) for x in cur.fetchall()):
+                g = by_id[r["match"]]
+                who = doer(r["description"], g["me"], g["opponent"])
+                hit = {**self._hit(r), "game": {k: g[k] for k in self.MATCH_COLS}, "doer": who}
+                if who == g["me"]:
+                    doing.append(hit)
+                elif not who:
+                    unclear.append(hit)
+        newest = {g["id"]: i for i, g in enumerate(games)}
+        for lst in (doing, unclear):
+            lst.sort(key=lambda h: (newest[h["match"]], h["start"]))
+        spellings = sorted({g["me"] for g in games})
+        return {"name": max(spellings, key=lambda s: sum(g["me"] == s for g in games)), "spellings": spellings,
+                "matches": games, "doing": doing, "unclear": unclear}
+
+    def event(self, name):
+        """Every match at an event, newest first."""
+        if not self._has_matches():
+            return None
+        rows = self.db.execute("select m.*, (select count(*) from ex where ex.match = m.id) from matches m "
+                               "where event = ? order by date desc, title", (name,)).fetchall()
+        if not rows:
+            return None
+        return {"name": name, "matches": [{**dict(zip(self.MATCH_COLS, r)), "clips": r[-1]} for r in rows]}
 
     def on_youtube(self, yt):
         """Every match in one YouTube video. An event video can hold several."""

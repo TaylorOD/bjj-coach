@@ -553,9 +553,13 @@ async function showMatch(id, at) {
   closePlayer();
   const bot = add(div('bot'));
   const page = div('matchPage');
-  const who = m.player1 && m.player2 ? m.player1 + ' vs ' + m.player2 : m.title;
-  page.innerHTML = `<div class="sourceHead"><b>${esc(who)}</b><a class="open" href="${esc(m.url)}" target="_blank" rel="noopener">OutlierDB</a></div>
-    ${matchLine(m) ? `<div class="exGame">${esc(matchLine(m))}</div>` : ''}`;
+  const [p1, p2] = m.player1 && m.player2 ? [m.player1, m.player2] : (m.title.split(/\s+vs\.?\s+/i).length === 2 ? m.title.split(/\s+vs\.?\s+/i) : [m.title, '']);
+  const who = p2 ? `${personLink(p1)} vs ${personLink(p2)}` : esc(m.title);
+  page.innerHTML = `<div class="sourceHead"><b>${who}</b><a class="open" href="${esc(m.url)}" target="_blank" rel="noopener">OutlierDB</a></div>
+    ${matchLine(m) ? `<div class="exGame">${[m.event ? `<button class="link eventLink">${esc(m.event)}</button>` : '',
+      ...[(m.date || '').slice(0, 4), m.gi, m.result].filter(Boolean).map(esc)].filter(Boolean).join(', ')}</div>` : ''}`;
+  page.querySelectorAll('.personLink').forEach(b => b.onclick = () => showAthlete(b.dataset.name).catch(err => add(div('err', 'that didnt work: ' + err.message))));
+  page.querySelector('.eventLink')?.addEventListener('click', () => showEvent(m.event).catch(err => add(div('err', 'that didnt work: ' + err.message))));
   bot.append(page);
   let p = null;
   if (m.youtube) {
@@ -583,6 +587,104 @@ async function showMatch(id, at) {
   }
   page.append(list);
   bot.scrollIntoView({block: 'start'});
+}
+
+const personLink = name => `<button class="link personLink" data-name="${esc(name.trim())}">${esc(name.trim())}</button>`;
+const fail = err => add(div('err', 'that didnt work: ' + err.message));
+
+// one row per match: when, who against, and where. tap to open it
+function matchRows(list, opponentOnly) {
+  const box = div('matchRows');
+  for (const g of list) {
+    const row = document.createElement('button');
+    row.className = 'matchRow';
+    const title = opponentOnly ? 'vs ' + (g.opponent || 'unknown') : g.title;
+    row.innerHTML = `<span class="mrDate">${esc((g.date || '').slice(0, 7) || '--')}</span><span class="mrTitle">${esc(title)}</span>
+      <span class="mrMeta">${esc([opponentOnly ? g.event : '', g.gi, g.clips !== undefined ? g.clips + ' clips' : ''].filter(Boolean).join(', '))}</span>`;
+    row.onclick = () => showMatch(g.id).catch(fail);
+    box.append(row);
+  }
+  return box;
+}
+
+// clips as a short list. a YouTube one plays, others open their match
+function clipRows(list, max = 20) {
+  const box = div('momentList');
+  const draw = upto => {
+    box.innerHTML = '';
+    for (const h of list.slice(0, upto)) {
+      const row = div('momentRow');
+      row.innerHTML = `<button class="link go">${stamp(h.start)}</button><span class="momentText">${esc(h.text || 'no note')}
+        <span class="exTags">${esc(h.game?.title || h.video)}</span></span>`;
+      row.querySelector('.go').onclick = () => h.youtube ? play(h) : showMatch(h.match, h.start).catch(fail);
+      box.append(row);
+    }
+    if (list.length > upto) {
+      const more = Object.assign(document.createElement('button'), {className: 'link', textContent: `Show ${Math.min(max, list.length - upto)} more`});
+      more.onclick = () => draw(upto + max);
+      box.append(more);
+    }
+  };
+  draw(max);
+  return box;
+}
+
+// an athlete: every match on either side, the clips where they do the move, and the ones where its not clear who does
+async function showAthlete(name) {
+  const a = await (await api('/api/athletes/' + encodeURIComponent(name))).json();
+  const bot = add(div('bot'));
+  const page = div('matchPage');
+  page.innerHTML = `<div class="sourceHead"><b>${esc(a.name)}</b><span class="note">${a.matches.length} ${a.matches.length === 1 ? 'match' : 'matches'}</span></div>
+    ${a.spellings.length > 1 ? `<div class="exGame">also spelled ${esc(a.spellings.filter(x => x !== a.name).join(', '))}</div>` : ''}`;
+  page.append(div('note sectionHead', 'Matches'), matchRows(a.matches, true));
+  page.append(div('note sectionHead', `${a.name.split(' ')[0]} doing it, ${a.doing.length} clips`));
+  page.append(a.doing.length ? clipRows(a.doing) : div('note', 'none where its clear'));
+  if (a.unclear.length) {
+    const more = document.createElement('details');
+    more.className = 'unclear';
+    more.innerHTML = `<summary class="note">${a.unclear.length} clips where its not clear who does it</summary>`;
+    more.append(clipRows(a.unclear));
+    page.append(more);
+  }
+  bot.append(page);
+  bot.scrollIntoView({block: 'start'});
+}
+
+async function showEvent(name) {
+  const e = await (await api('/api/events/' + encodeURIComponent(name))).json();
+  const bot = add(div('bot'));
+  const page = div('matchPage');
+  page.innerHTML = `<div class="sourceHead"><b>${esc(e.name)}</b><span class="note">${e.matches.length} matches</span></div>`;
+  page.append(matchRows(e.matches, false));
+  bot.append(page);
+  bot.scrollIntoView({block: 'start'});
+}
+
+// look up an athlete or event by name. close spellings count
+async function showPeople() {
+  const bot = add(div('bot'));
+  const f = document.createElement('form');
+  f.className = 'linkForm';
+  f.innerHTML = `<input name="q" autocomplete="off" placeholder="an athlete or event, like Ruotolo or WNO" required><button class="primary">Find</button>`;
+  const out = div('peopleOut');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const r = await (await api('/api/people/find?' + new URLSearchParams({q: f.q.value.trim()}))).json();
+    out.innerHTML = '';
+    if (!r.athletes.length && !r.events.length) { out.append(div('note', 'nobody by that name')); return; }
+    for (const [list, open, label] of [[r.events, showEvent, 'event'], [r.athletes, showAthlete, '']]) {
+      for (const x of list) {
+        const row = document.createElement('button');
+        row.className = 'matchRow';
+        row.innerHTML = `<span class="mrTitle">${esc(x.name)}</span><span class="mrMeta">${label ? label + ', ' : ''}${x.matches} ${x.matches === 1 ? 'match' : 'matches'}</span>`;
+        row.onclick = () => open(x.name).catch(fail);
+        out.append(row);
+      }
+    }
+  };
+  bot.append(f, out);
+  bot.scrollIntoView({block: 'start'});
+  f.q.focus();
 }
 
 // both athletes, event, date, gi or no gi and the result, for a video of a match. blanks mean not known
@@ -700,6 +802,7 @@ async function openSource(box, src, at) {
 document.addEventListener('click', e => {
   const idea = e.target.closest('.idea');
   if (idea) { $('#q').value = idea.textContent; setMode('ask'); send(ask); }
+  if (e.target.id === 'peopleBtn') showPeople().catch(fail);
   if (e.target.id === 'linkBtn') showLinks().catch(err => add(div('err', 'that didnt work: ' + err.message)));
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
