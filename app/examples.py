@@ -90,6 +90,18 @@ class Examples:
     def match(self, mid):
         return self.matches([mid]).get(mid)
 
+    def match_page(self, mid):
+        """A match with every clip in it, in order, each with its note and tags."""
+        m = self.match(mid)
+        if not m:
+            return None
+        cur = self.db.execute("select * from ex where match=? order by start is null, start", (mid,))
+        cols = [d[0] for d in cur.description]
+        m["clips"] = [{"id": r["id"], "start": r["start"], "end": r["end"], "text": r["description"],
+                       "tags": [t for t in r["tags"].split() if t not in ("technique", "concept", "sequence")],
+                       "url": r["url"]} for r in (dict(zip(cols, x)) for x in cur.fetchall())]
+        return m
+
     def on_youtube(self, yt):
         """Every match in one YouTube video. An event video can hold several."""
         if not yt or not self._has_matches():
