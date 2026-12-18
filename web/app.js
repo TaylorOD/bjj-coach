@@ -268,15 +268,38 @@ const filter = {position: '', kind: ''};
 async function showHome() {
   const box = $('#inner .home .browse');
   if (!box) return;
+  const picked = filter.position || filter.kind;
   const r = await (await api('/api/browse?' + new URLSearchParams({...filter, only: $('#only').value.trim(), source: $('#source').value}))).json();
   box.innerHTML = '';
   if (!r.tagged) {
     box.append(div('note center', 'Shelves of the best clips show up here once the clips are tagged.'));
     return;
   }
-  box.append(chips('position', r.counts.positions), chips('kind', r.counts.kinds));
-  if (r.shelves) r.shelves.forEach(s => box.append(shelf(s)));
-  else box.append(div('note', `${r.clips.length} clips, best first`), clipCards(r.clips, [], false));
+  $('#inner .home .new')?.toggleAttribute('hidden', !!picked);
+  $('#inner .home .today')?.toggleAttribute('hidden', !!picked);
+  if (picked) {
+    const head = div('shelfHead');
+    const back = Object.assign(document.createElement('button'), {className: 'link', textContent: '\u2190 All shelves'});
+    back.onclick = () => { filter.position = filter.kind = ''; showHome(); };
+    head.append(Object.assign(document.createElement('b'), {textContent: cap(filter.position || KIND_LABEL[filter.kind] || filter.kind)}), back);
+    box.append(head, chips('position', r.counts.positions), chips('kind', r.counts.kinds),
+      div('note', `${r.clips.length} clips, best first`), clipCards(r.clips, [], false));
+    return;
+  }
+  // a different order every visit, like flipping through channels
+  const shelves = [...r.shelves];
+  for (let i = shelves.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [shelves[i], shelves[k]] = [shelves[k], shelves[i]]; }
+  shelves.forEach(s => box.append(shelf(s)));
+}
+
+const KIND_LABEL = {takedown: 'takedowns', submission: 'submissions', sweep: 'sweeps', pass: 'passes', escape: 'escapes'};
+
+async function showNew() {
+  const box = $('#inner .home .new');
+  if (!box) return;
+  const clips = await (await api('/api/new')).json();
+  box.innerHTML = '';
+  if (clips.length) box.append(shelf({label: "what's new", clips}, true));
 }
 
 function chips(key, counts) {
@@ -293,16 +316,22 @@ function chips(key, counts) {
   return row;
 }
 
-function shelf(s) {
+function shelf(s, fresh) {
   const d = div('shelf'), head = div('shelfHead'), row = div('row');
-  head.append(Object.assign(document.createElement('b'), {textContent: cap(s.position)}));
-  const all = Object.assign(document.createElement('button'), {className: 'link', textContent: 'See all'});
-  all.onclick = () => { filter.position = s.position; showHome().then(() => $('#log').scrollTop = 0); };
-  head.append(all);
+  head.append(Object.assign(document.createElement('b'), {textContent: cap(s.label || s.position)}));
+  if (!fresh) {
+    const all = Object.assign(document.createElement('button'), {className: 'link', textContent: 'See all'});
+    all.onclick = () => {
+      filter.position = s.position || ''; filter.kind = s.kind || '';
+      showHome().then(() => $('#log').scrollTop = 0);
+    };
+    head.append(all);
+  }
   for (const c of s.clips) {
-    const t = div('tile'), img = thumbImg(c);
+    const t = div('tile'), pic = div('tileImg'), img = thumbImg(c);
     img.onclick = null;
-    t.append(img, div('tileTitle', cap(c.title)), div('tileCourse', c.course));
+    pic.append(img);
+    t.append(pic, div('tileTitle', cap(c.title)), div('tileCourse', fresh ? c.course.replace(/^YouTube \/ /, '') : c.course));
     t.onclick = () => play(c);
     row.append(t);
   }
@@ -569,6 +598,7 @@ $('#newChat').onclick = () => {
   $('#inner').innerHTML = HOME;
   showHome().catch(() => {});
   showToday().catch(() => {});
+  showNew().catch(() => {});
   $('#q').focus();
 };
 
@@ -614,5 +644,6 @@ const start = () => Promise.all([
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
   showHome(),
   showToday(),
+  showNew().catch(() => {}),
 ]);
 start().catch(() => {});
