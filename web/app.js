@@ -431,9 +431,60 @@ function side(name, hits, words) {
   return d;
 }
 
+// my own YouTube videos: paste a link, any kind, and it opens here ready to watch
+async function showLinks(url) {
+  const bot = add(div('bot'));
+  const f = document.createElement('form');
+  f.className = 'linkForm';
+  f.innerHTML = `<input name="url" inputmode="url" autocomplete="off" placeholder="paste a YouTube link" required>
+    <button class="primary">Open</button>`;
+  const err = div('err'), out = div('source'), mine = div('sourceList');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    err.textContent = '';
+    try {
+      const src = await (await api('/api/sources', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: f.url.value.trim()})})).json();
+      f.url.value = '';
+      openSource(out, src, src.start);
+      listSources(mine, out);
+    } catch (x) { err.textContent = x.message; }
+  };
+  bot.append(f, err, out, mine);
+  bot.scrollIntoView({block: 'start'});
+  await listSources(mine, out);
+  if (url) { f.url.value = url; f.requestSubmit(); } else f.url.focus();
+}
+
+async function listSources(box, out) {
+  const list = await (await api('/api/sources')).json();
+  box.innerHTML = '';
+  if (!list.length) return;
+  box.append(div('note', 'Your YouTube videos'));
+  for (const s of list) {
+    const row = div('sourceRow');
+    row.innerHTML = `<img class="thumb" alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(s.key)}/mqdefault.jpg">
+      <div><b>${esc(s.title || 'YouTube video')}</b><div class="note">${s.moments ? s.moments + ' moments' : 'no moments yet'}</div></div>`;
+    row.onclick = () => openSource(out, s, 0);
+    box.append(row);
+  }
+}
+
+function openSource(box, src, at) {
+  box.innerHTML = '';
+  const head = div('sourceHead');
+  head.innerHTML = `<b>${esc(src.title || 'YouTube video')}</b>
+    <a class="open" href="https://www.youtube.com/watch?v=${encodeURIComponent(src.key)}" target="_blank" rel="noopener">YouTube</a>`;
+  const media = div('sourceMedia');
+  media.append(ytFrame({youtube: src.key, end: 0}, at || 0, false, false));
+  box.append(head, media);
+  box.scrollIntoView({block: 'start'});
+}
+
 document.addEventListener('click', e => {
   const idea = e.target.closest('.idea');
   if (idea) { $('#q').value = idea.textContent; setMode('ask'); send(ask); }
+  if (e.target.id === 'linkBtn') showLinks().catch(err => add(div('err', 'that didnt work: ' + err.message)));
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
 
