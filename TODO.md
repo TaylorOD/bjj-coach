@@ -13,7 +13,6 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 7. After a good batch comes in, rebuild the index, copy it to the NAS and tag the new clips
 
 ## Tags
-12. Retire the old tagger (position, kind, title and the 1 to 5 score). The tagcheck fix file in bjj-transcripts/tagcheck gets dropped with it
 
 ## Later if useful
 37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it. This starts with you marking moments on a few silent clips
@@ -26,6 +25,7 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 
 ## Done
 
+* The old clip tagger is gone. Shelves, Today's clip, Similar, In competition and the weekly review use the chapter topic tags, which cover twice as many clips and need nothing run after a rebuild
 * Every chapter of my instructionals is tagged (43,522 from 1,349 videos). Together ranks direct tags first, then the title, then what the instructor says out loud, and the NAS has the fresh files
 * Techniques together shows the chapters of my instructionals that teach the move, next to what shows up with it in matches
 * Athlete, event, year, gi, weight and belt filters in Together and search

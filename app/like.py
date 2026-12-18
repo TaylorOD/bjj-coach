@@ -4,7 +4,7 @@ The same exchange often shows up in two or three windows next to each other. Tho
 """
 import re
 
-from .tag import POSITIONS
+from .chapters import POSITIONS
 from .terms import norm, terms
 
 WINDOW = 90  # windows of one video closer than this are the same exchange

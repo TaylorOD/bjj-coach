@@ -73,7 +73,7 @@ Any clip can be saved with the Save button, and a saved clip gets a note box for
 
 The home page has shelves of the best clips for each position, like closed guard or the back, so there's something to watch without knowing what to search for. Chips at the top filter by position and by kind, like submissions or escapes, and "only in" works there too.
 
-The shelves come from tags. `python -m app.tag` sends every other one minute window to the model in batches of 20 and keeps a position, a kind, a short title and a 1 to 5 score for how useful the clip is on its own. Only clips that score 4 or 5 make a shelf, with at most 2 from one instructional so it isnt all Gordon. The order shuffles a little each day.
+The shelves come from the chapters of each instructional. Every chapter has topic tags in lesson-topics.sqlite, and app/chapters.py turns those into a position, a kind, the chapter title and a 1 to 5 score, then gives each one minute clip the chapter it falls in. Chapters that name a move they teach score highest, intros score lowest. Only clips that score 4 or 5 make a shelf, with at most 2 from one instructional so it isnt all Gordon. The order shuffles a little each day. Nothing has to run after an index rebuild, it works it out again when the app starts.
 
 Tagging all 45,000 windows with gpt-4.1-mini costs a few dollars. It saves as it goes, so it can be stopped and run again. `--limit 400` tags a spread of 400 to try it first.
 
@@ -145,10 +145,9 @@ It isnt on the public internet. The coach only listens on the NAS itself, and it
 
 The setup is in `deploy/`:
 
-1. Copy `transcripts/` and `search-index/` to the NAS
+1. Copy `transcripts/`, `search-index/`, `lessons.sqlite` and `lesson-topics.sqlite` to the NAS
 2. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
 3. Paste `deploy/compose.yaml` into a TrueNAS custom app
 4. Open the login link in the tailscale container's log, then in the Tailscale admin console give bjj the NAS's tag and turn off key expiry
-5. In the coach app's shell, run `nohup python -m app.tag > /state/tag.log 2>&1 &` once to tag the clips
 
 ![the coach on the NAS over Tailscale](docs/tailnet.jpg)

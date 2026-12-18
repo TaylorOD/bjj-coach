@@ -1,13 +1,10 @@
-import sqlite3
-
-from app import config
-from app.tag import clean, open_db, windows_to_tag
+from app import main
+from app.chapters import Tags
 
 
 def tag(rows):
-    db = open_db(config.STATE_DIR)
-    with db:
-        db.executemany("insert into tags values (?, ?, ?, ?, ?)", rows)
+    old = main.state["tags"].firsts if main.state["tags"].built == "fixed" else []
+    main.state["tags"] = Tags.from_rows(old + rows)
 
 
 def test_nothing_until_tagged(client):
@@ -41,20 +38,6 @@ def test_filters(client):
     assert [c["id"] for c in r["clips"]] == [10]
     r = client.get("/api/browse", params={"position": "turtle", "only": "craig"}).json()
     assert r["clips"] == []
-
-
-def test_every_other_window():
-    db = sqlite3.connect(":memory:")
-    db.execute("create table chunks (id integer, video integer, start real)")
-    db.executemany("insert into chunks values (?, ?, ?)",
-                   [(0, 1, 0), (1, 1, 30), (2, 1, 60), (3, 2, 0), (4, 2, 30)])
-    assert windows_to_tag(db) == [0, 2, 3]
-
-
-def test_clean_keeps_tags_in_the_lists():
-    assert clean({"position": "Mount", "kind": "armbar", "title": " Armbar ", "score": "9"}) == \
-        ("mount", "concept", "armbar", 5)
-    assert clean({"position": "space", "score": None})[0] == "other"
 
 
 def test_browse_needs_login(anon):

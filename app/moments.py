@@ -11,7 +11,7 @@ import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
-from .tag import POSITIONS as TAGGED
+from .chapters import POSITIONS as TAGGED
 from .terms import norm, terms
 
 POSITIONS = [p for p in TAGGED if p != "other"]
