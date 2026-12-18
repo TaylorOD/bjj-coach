@@ -48,3 +48,42 @@ def test_reads_every_shape(tmp_path):
 def test_preview_with_no_database():
     out, _ = preview([game("m1", [clip("c1", 1)])], None)
     assert out["new clips"] == 1 and out["new matches"] == 1
+
+
+def dump(db):
+    ex = db.execute("select * from ex order by id").fetchall()
+    ms = db.execute("select * from matches order by id").fetchall()
+    hits = db.execute("select rowid from ex_fts where ex_fts match 'kimura' order by rowid").fetchall()
+    return ex, ms, hits
+
+
+def test_run_twice_changes_nothing_and_undo_puts_it_back(tmp_path):
+    from import_examples import history, run, undo
+    old = tmp_path / "old.jsonl"
+    old.write_text(json.dumps(game("m1", [clip("c1", 10), clip("c2", 20)])), encoding="utf-8")
+    build_export(old, tmp_path / "examples.sqlite")
+    db = sqlite3.connect(tmp_path / "examples.sqlite")
+    db.execute("update matches set result = 'A won' where id = 'm1'")  # set by hand, never in an export
+    db.commit()
+    before = dump(db)
+    new = [game("m1", [clip("c1", 10), clip("c2", 20, note="armbar now", tags=("armbar",)), clip("c3", 30)]),
+           game("m2", [clip("c4", 40)])]
+    imp, out, _ = run(new, db, "new.jsonl")
+    assert (out["new clips"], out["updated clips"]) == (2, 1)
+    assert db.execute("select description from ex where id = 'c2'").fetchone()[0] == "armbar now"
+    assert db.execute("select result from matches where id = 'm1'").fetchone()[0] == "A won"
+    hits = {r[0] for r in db.execute("select e.id from ex_fts f join ex e on e.rowid = f.rowid where ex_fts match 'armbar'")}
+    assert hits == {"c2"}
+    assert db.execute("select clip, old, new from review").fetchall() == [("c2", "n", "armbar now")]
+    after = dump(db)
+
+    imp2, out2, _ = run(new, db, "new.jsonl")
+    assert (out2["new clips"], out2["updated clips"], out2["same clips"]) == (0, 0, 4)
+    assert dump(db) == after
+    assert db.execute("select count(*) from import_log where import = ?", (imp2,)).fetchone()[0] == 0
+
+    assert undo(db, imp)[1] == 4
+    assert dump(db) == before
+    assert db.execute("select count(*) from review").fetchone()[0] == 0
+    assert undo(db, imp)[1] == 0  # already undone
+    assert [h[4] is not None for h in history(db)] == [True, False]
