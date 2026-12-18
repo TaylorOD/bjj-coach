@@ -18,14 +18,12 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 9. The spot check of 500 clips found about 3 in 10 with a wrong position, kind or title, over half the titles longer than 6 words, and 91% scored 4 or 5. Fix the prompt first: guard retention goes to the bottom player's guard, other is a last resort, ignore the course name, a hard 6 word limit and example clips for each score. Then try it on the same 500 before retagging all 45k
 10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. It and the report are in bjj-transcripts/tagcheck. Apply it to the live tags with the app stopped, or skip it if we retag
 
-## Features
-### Later if useful
-37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it
-39. School accounts, weekly classes and shared curriculums only if the coach grows past just me. Test that students cant open my notes or private videos
+## Later if useful
+37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it. This starts with you marking moments on a few silent clips
 
-37 needs ten exchanges marked by hand before anything gets built, so it starts with you marking moments on a few silent clips. 39 waits until someone besides you uses it.
+39. School accounts, weekly classes and shared curriculums only if the coach grows past just me. Test that students cant open my notes or private videos. Waits until someone besides you uses it
 
-### First release check
+## First release check
 Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
 
 ## Small stuff
