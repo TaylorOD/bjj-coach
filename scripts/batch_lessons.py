@@ -36,13 +36,13 @@ def inventory(root, db):
     return paths, len(done)
 
 
-def process(db, root, path, report, builder=build):
+def process(db, root, path, report, builder=build, retries=2):
     header, lines = read_transcript(path)
     if not lines:
         return "empty", 0
     for attempt in range(3):
         try:
-            count = builder(db, root, path, retries=2)
+            count = builder(db, root, path, retries=retries)
             return ("partial" if header.get("damaged") else "ok"), count
         except (OSError, http.client.HTTPException, RuntimeError) as exc:
             if attempt == 2:
@@ -51,7 +51,7 @@ def process(db, root, path, report, builder=build):
             time.sleep(15 * (attempt + 1))
 
 
-def run(data, first="", limit=None):
+def run(data, first="", limit=None, retries=2):
     root = data / "transcripts"
     if not root.is_dir():
         raise ValueError("Missing transcripts directory")
@@ -77,7 +77,7 @@ def run(data, first="", limit=None):
                 start = time.monotonic()
                 report("processing", index=i, video=video)
                 try:
-                    status, count = process(db, root, path, report)
+                    status, count = process(db, root, path, report, retries=retries)
                 except (ValueError, KeyError, TypeError, OSError, RuntimeError, http.client.HTTPException) as exc:
                     report("failed", index=i, video=video, error=str(exc)[:160])
                     errors += 1
@@ -96,5 +96,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--first", default="", help="Prioritize filenames containing this text")
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--retries", type=int, default=2,
+                        help="How many times to split a batch the model numbered wrong. Raise it to rerun videos that failed")
     args = parser.parse_args()
-    run(DATA, args.first, args.limit)
+    run(DATA, args.first, args.limit, args.retries)

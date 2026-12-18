@@ -68,3 +68,9 @@ def test_skips_course_overview_and_keeps_only_the_spoken_evidence(tmp_path):
         ("We start in mount. Here is the americana.",)]
     build(db, tmp_path, path, lambda _: [part(3, 3)])
     assert db.execute("select transcript from speech").fetchall() == [("Here is the americana.",)]
+
+
+def test_a_zero_length_line_is_skipped_not_fatal():
+    lines = [(0, 5, "Welcome"), (5, 5, "okay"), (5, 40, "Now the americana")]
+    got = list(chapters(lines, lambda _: [part(1, 1), part(2, 2), part(3, 3)]))
+    assert [g[:2] for g in got] == [(0, 5), (5, 40)]
