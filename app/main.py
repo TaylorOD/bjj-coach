@@ -50,6 +50,16 @@ app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS,
                    allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
 
 
+@app.middleware("http")
+async def fresh_page(request, call_next):
+    """The page itself is checked with the server every load, so phones dont keep showing an old version
+    after an update. Unchanged files just come back as a quick 304."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 def index() -> Index:
     return state["index"]
 
