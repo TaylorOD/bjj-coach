@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import http.client
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -47,6 +48,10 @@ def local_model(lines):
         conn.close()
 
 
+# A preview can contain several move names without teaching any of them.
+PREVIEW = re.compile(r"^(?:introduction to|overview of|history of|course outline|preview of)\b", re.I)
+
+
 def chapters(lines, predict=local_model):
     """Revisit the last topic with more context when a batch cuts through it."""
     offset = 0
@@ -76,6 +81,8 @@ def chapters(lines, predict=local_model):
         if offset + advance < len(lines) and parts and parts[-1]["last"] == advance and parts[-1]["first"] > 1:
             advance = parts.pop()["first"] - 1
         for part in parts:
+            if PREVIEW.match(part["title"].strip()):
+                continue
             span = lines[offset + part["first"] - 1:offset + part["last"]]
             start, end = span[0][0], span[-1][1]
             if end <= start:
@@ -93,16 +100,24 @@ def build(db, root, path, predict=local_model):
     if not lines or any(start < 0 or end < start for start, end, _ in lines):
         raise ValueError("No usable transcript")
     rows = []
+    evidence = []
     for start, end, title, description, tags in chapters(lines, predict):
         if rows and start < rows[-1][3]:
             raise ValueError("Overlapping chapter times")
         key = hashlib.sha256(f"{video}\n{start}".encode()).hexdigest()
+        speech = " ".join(text for a, b, text in lines if start <= a and b <= end and b > a)
+        if not speech.strip():
+            raise ValueError("No source speech for chapter")
+        evidence.append((key, video, terms().fix(speech)))
         rows.append((key, video, start, end, title, description, tags))
     if not rows:
         raise ValueError("No teaching moments found. Keeping any previous draft.")
     with db:
         db.execute("create virtual table if not exists lessons using fts5("
                    "id unindexed, video, start unindexed, end unindexed, title, description, tags)")
+        db.execute("create table if not exists speech (id text primary key, video text, transcript text)")
+        db.execute("delete from speech where video = ?", (video,))
+        db.executemany("insert into speech values (?,?,?)", evidence)
         db.execute("delete from lessons where video = ?", (video,))
         db.executemany("insert into lessons values (?,?,?,?,?,?,?)", rows)
     return len(rows)

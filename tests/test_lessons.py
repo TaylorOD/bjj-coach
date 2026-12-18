@@ -58,3 +58,13 @@ def test_only_owned_transcripts(tmp_path):
     for p in [root / "YouTube" / "public.txt", tmp_path / "outside.txt"]:
         with pytest.raises(ValueError):
             build(None, root, transcript(p), lambda _: pytest.fail("Unexpected model call"))
+
+
+def test_skips_course_overview_and_keeps_only_the_spoken_evidence(tmp_path):
+    db = sqlite3.connect(":memory:")
+    path = transcript(tmp_path / "lesson.txt")
+    build(db, tmp_path, path, lambda _: [part(1, 1, "Overview of body lock instruction"), part(2, 3)])
+    assert db.execute("select transcript from lessons join speech using(id)").fetchall() == [
+        ("We start in mount. Here is the americana.",)]
+    build(db, tmp_path, path, lambda _: [part(3, 3)])
+    assert db.execute("select transcript from speech").fetchall() == [("Here is the americana.",)]
