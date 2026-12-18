@@ -101,6 +101,8 @@ def chapters(lines, predict=local_model, retries=0):
             span = lines[offset + part["first"] - 1:offset + part["last"]]
             start, end = span[0][0], span[-1][1]
             if end <= start:
+                if part["first"] == part["last"]:
+                    continue  # one line with no length, like a two second "okay", isnt a chapter
                 raise ValueError("Empty chapter")
             yield start, end, part["title"], part["description"], ", ".join(part["tags"])
         offset += advance
