@@ -40,7 +40,7 @@ def tag_words(tags):
 
 SCHEMA = """
     create table ex (id text primary key, kind text, title text, who text, tags text, description text,
-                     youtube text, start integer, end integer, url text, match text);
+                     youtube text, start integer, end integer, url text, match text, video text);
     create virtual table ex_fts using fts5(title, who, tags, words, description, content='');
     create table matches (id text primary key, title text, player1 text, player2 text, event text, date text,
                           sport text, gi text, result text, video_url text, youtube text, url text);
@@ -76,8 +76,8 @@ def add_match(db, m):
 
 
 def add(db, row, tags):
-    row = tuple(row) + (None,) * (11 - len(row))
-    db.execute("insert or ignore into ex values (?,?,?,?,?,?,?,?,?,?,?)", row)
+    row = tuple(row) + (None,) * (12 - len(row))
+    db.execute("insert or ignore into ex values (?,?,?,?,?,?,?,?,?,?,?,?)", row)
     if db.execute("select changes()").fetchone()[0]:
         db.execute("insert into ex_fts (rowid, title, who, tags, words, description) values (last_insert_rowid(),?,?,?,?,?)",
                    (row[2], row[3], " ".join(tags), tag_words(tags), row[5]))
@@ -106,7 +106,8 @@ def build_export(matches, out):
             end = c.get("endingTimestamp") or (start + 60 if start is not None else None)
             note = (c.get("note") or "").rstrip("\u2026 ").strip()
             n += add(db, (c["id"], "sequence" if match else "resource", m["title"], who, " ".join(tags), note,
-                          yt, start, end, c.get("url") or m.get("url"), (m.get("id") or m["title"]) if match else None), tags)
+                          yt, start, end, c.get("url") or m.get("url"), (m.get("id") or m["title"]) if match else None,
+                          m.get("videoURL") or ""), tags)
     db.commit()
     playable = db.execute("select count(*) from ex where youtube != ''").fetchone()[0]
     games = db.execute("select count(*), sum(event != ''), sum(gi != '') from matches").fetchone()
@@ -141,9 +142,9 @@ def build(pages, out):
         else:
             who = (re.search(r"(?:by|like|with)\s+([A-Z][\w.']+(?:\s+[A-Z][\w.']+)+)", name) or [None, ""])[1]
             yt = r["youtube"]
-        db.execute("insert into ex values (?,?,?,?,?,?,?,?,?,?,?)",
+        db.execute("insert into ex values (?,?,?,?,?,?,?,?,?,?,?,?)",
                    (r["id"], r["kind"], name, who, " ".join(tags), r["description"].rstrip("\u2026 ").strip(),
-                    yt, start, end, r["url"], None))
+                    yt, start, end, r["url"], None, None))
         db.execute("insert into ex_fts (rowid, title, who, tags, words, description) values (last_insert_rowid(),?,?,?,?,?)",
                    (name, who, " ".join(tags), tag_words(tags), r["description"]))
         n += 1

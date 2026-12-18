@@ -259,6 +259,7 @@ async function examples(bot, q) {
       ${h.game ? `<div class="exGame">${esc(matchLine(h.game))}</div>` : ''}
       ${h.text ? `<div class="text">${esc(h.text)}</div>` : ''}
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
+      ${!h.youtube && h.outside ? watchOn(h.outside) : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
         `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
       <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button><a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
@@ -572,9 +573,22 @@ async function moreLike(body, h) {
     text.innerHTML = `<b>${esc(x.title ? cap(x.title) : x.video)}</b><span class="note">${x.example ? esc((x.text || '').slice(0, 100)) + ((x.text || '').length > 100 ? '...' : '') : esc(x.course) + ', ' + stamp(x.start)}</span>
       ${x.why ? `<span class="exTags">${esc(x.why)}</span>` : ''}`;
     row.append(text);
-    row.onclick = () => x.youtube || !x.example ? play(x) : showMatch(x.match, x.start).catch(fail);
+    if (!x.youtube && x.outside) text.insertAdjacentHTML('beforeend', watchOn(x.outside));
+    row.onclick = e => {
+      if (e.target.closest('a')) return;
+      if (x.youtube || !x.example) play(x);
+      else if (x.match) showMatch(x.match, x.start).catch(fail);
+      else if (x.outside) window.open(x.outside.url, '_blank', 'noopener');
+    };
     box.append(row);
   }
+}
+
+// where a video plays when it isnt on YouTube: the site, the time to skip to and whether it costs money.
+// the server cleans the link, so only the public page goes out
+function watchOn(o, extra) {
+  const when = extra || (o.at ? 'skip to ' + stamp(o.at) : '');
+  return `<div class="watchOn"><a href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Watch on ${esc(o.provider)}</a>${when ? `<span>${esc(when)}</span>` : ''}${o.paid ? '<span class="paid">needs a subscription or purchase</span>' : ''}</div>`;
 }
 
 // a whole match: the video from the start, and every clip in it in order. tap one to jump there
@@ -598,9 +612,9 @@ async function showMatch(id, at) {
     await ytApi();
     p = new YT.Player(spot, {videoId: m.youtube, host: 'https://www.youtube-nocookie.com',
       playerVars: {start: Math.max(0, Math.floor((at ?? m.clips[0]?.start ?? 0) - leadIn)), playsinline: 1, rel: 0}});
-  } else if (m.video_url) {
+  } else if (m.outside) {
     // not on YouTube, so it plays where it lives
-    page.append(Object.assign(div('note'), {innerHTML: `This match plays on <a href="${esc(m.video_url)}" target="_blank" rel="noopener">${esc(new URL(m.video_url).hostname.replace(/^www\./, ''))}</a>${m.clips.length ? ', look for the times below' : ''}.`}));
+    page.append(Object.assign(div(''), {innerHTML: watchOn(m.outside, m.clips.length ? 'look for the times below' : '')}));
   }
   const list = div('momentList');
   list.append(div('note', m.clips.length ? `${m.clips.length} ${m.clips.length === 1 ? 'clip' : 'clips'} in this match` : 'No clips in this match yet.'));

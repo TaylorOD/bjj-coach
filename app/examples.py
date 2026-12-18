@@ -9,6 +9,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 
+from .outside import outside
 from .terms import norm, terms
 
 STOP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
@@ -142,6 +143,7 @@ class Examples:
         m["clips"] = [{"id": r["id"], "start": r["start"], "end": r["end"], "text": r["description"],
                        "tags": [t for t in r["tags"].split() if t not in ("technique", "concept", "sequence")],
                        "url": r["url"]} for r in (dict(zip(cols, x)) for x in cur.fetchall())]
+        m["outside"] = None if m["youtube"] else outside(m["video_url"])
         return m
 
     def _people(self):
@@ -247,4 +249,4 @@ class Examples:
                 "who": r["who"], "tags": r["tags"].split(), "text": r["description"],
                 "type": "youtube" if r["youtube"] else "", "youtube": r["youtube"],
                 "start": r["start"] or 0, "end": r["end"] or (r["start"] or 0) + 60, "url": r["url"],
-                "match": r.get("match")}
+                "match": r.get("match"), "outside": None if r["youtube"] else outside(r.get("video"), r["start"])}
