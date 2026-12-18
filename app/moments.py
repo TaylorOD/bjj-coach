@@ -83,9 +83,11 @@ class Moments:
                             "added_at real not null, unique(kind, key))")
             # match details, for a video of a competition. blank when not known
             have = {r[1] for r in self.db.execute("pragma table_info(sources)")}
-            for col in MATCH_FIELDS:
+            for col in MATCH_FIELDS + ("status",):
                 if col not in have:
                     self.db.execute(f"alter table sources add column {col} text not null default ''")
+            if "checked_at" not in have:
+                self.db.execute("alter table sources add column checked_at real not null default 0")
             self.db.execute("create table if not exists moments (id text primary key, source integer not null, "
                             "start real not null, end real not null, note text not null default '', "
                             "tags text not null default '', made_at real not null, updated_at real not null)")
@@ -100,7 +102,7 @@ class Moments:
             row = self.db.execute("select id from sources where kind=? and key=?", (kind, key)).fetchone()
         return self.source(row[0])
 
-    SOURCE_COLS = ("id", "kind", "key", "title", "added_at") + MATCH_FIELDS
+    SOURCE_COLS = ("id", "kind", "key", "title", "added_at") + MATCH_FIELDS + ("status", "checked_at")
 
     def source(self, sid):
         with self.lock:
@@ -117,6 +119,29 @@ class Moments:
             with self.lock, self.db:
                 self.db.execute(f"update sources set {', '.join(k + '=?' for k in fields)} where id=?",
                                 (*fields.values(), sid))
+        return self.source(sid)
+
+    def set_status(self, sid, status):
+        """ok, gone (deleted or private) or blank when we couldnt tell."""
+        with self.lock, self.db:
+            self.db.execute("update sources set status=?, checked_at=? where id=?", (status, time.time(), sid))
+
+    def relink(self, sid, kind, key, title=""):
+        """Points a source at a new video. Its moments, notes and match details all come along. If that
+        video is already a source, the moments move there instead, so one link never shows up twice."""
+        old = self.source(sid)
+        with self.lock, self.db:
+            row = self.db.execute("select id from sources where kind=? and key=? and id!=?", (kind, key, sid)).fetchone()
+            if row:
+                self.db.execute("update moments set source=? where source=?", (row[0], sid))
+                for col in MATCH_FIELDS:  # fill in what the other one doesnt know yet
+                    if old[col]:
+                        self.db.execute(f"update sources set {col}=? where id=? and {col}=''", (old[col], row[0]))
+                self.db.execute("delete from sources where id=?", (sid,))
+                sid = row[0]
+            else:
+                self.db.execute("update sources set kind=?, key=?, title=?, status='', checked_at=0 where id=?",
+                                (kind, key, title or old["title"], sid))
         return self.source(sid)
 
     def sources(self):

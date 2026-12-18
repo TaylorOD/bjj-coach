@@ -1,12 +1,14 @@
 """The BJJ Coach API and page."""
 import asyncio
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 import secrets
 import shutil
 import subprocess
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -360,6 +362,70 @@ def youtube_title(vid):
             return json.loads(r.read().decode())["title"][:300]
     except Exception:
         return ""
+
+
+def youtube_check(vid):
+    """ok if the video still plays, gone if YouTube says it was removed or made private, blank if we cant tell."""
+    url = "https://www.youtube.com/oembed?" + urllib.parse.urlencode(
+        {"url": "https://www.youtube.com/watch?v=" + vid, "format": "json"})
+    try:
+        with urllib.request.urlopen(url, timeout=5):
+            return "ok"
+    except urllib.error.HTTPError as e:
+        return "gone" if e.code in (400, 401, 403, 404) else ""  # 400 is an id YouTube doesnt know
+    except Exception:
+        return ""
+
+
+def lost_saved():
+    """Saved clips we cant find anymore, with their notes, so nothing I wrote disappears quietly."""
+    out = []
+    root = config.VIDEO_ROOT
+    mounted = root.is_dir() and any(root.iterdir())
+    known = {v[0] for v in index().videos.values()}
+    for clip, note, at, rel, start in state["store"].saved():
+        hit = refind(clip, rel, start)
+        if hit and not (mounted and not (root / hit["rel"]).is_file()):
+            continue
+        rel = hit["rel"] if hit else rel
+        why = ("the video file is gone from the library" if hit or (rel and rel not in known)
+               else "the spot moved and we cant find it")
+        out.append({"clip": clip, "note": note, "saved_at": at, "video": Path(rel).stem if rel else "",
+                    "start": start, "why": why})
+    return out
+
+
+@app.get("/api/fixes", dependencies=[Depends(logged_in)])
+def fixes():
+    srcs = state["moments"].sources()
+    yt = [s for s in srcs if s["kind"] == "youtube"]
+    return {"gone": [s for s in yt if s["status"] == "gone"], "lost": lost_saved(),
+            "links": len(yt), "unchecked": sum(1 for s in yt if not s["checked_at"]),
+            "checked_at": max((s["checked_at"] for s in yt), default=0)}
+
+
+@app.post("/api/fixes/check", dependencies=[Depends(logged_in)])
+def check_links():
+    """Asks YouTube about each of my links. A video that went away keeps its moments and notes."""
+    for s in state["moments"].sources():
+        if s["kind"] == "youtube":
+            got = youtube_check(s["key"])
+            if got:
+                state["moments"].set_status(s["id"], got)
+    return fixes()
+
+
+@app.post("/api/sources/{source_id}/relink", dependencies=[Depends(logged_in)])
+def relink(source_id: int, body: LinkIn):
+    """A new link for a video that went away. Every moment in it moves over, notes and all."""
+    got = parse_youtube(body.url)
+    if not got:
+        raise HTTPException(400, "that doesnt look like a YouTube link")
+    try:
+        src = state["moments"].relink(source_id, "youtube", got[0], youtube_title(got[0]))
+    except KeyError:
+        raise HTTPException(404, "no source with that id")
+    return src
 
 
 @app.post("/api/sources", dependencies=[Depends(logged_in)])
