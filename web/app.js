@@ -64,6 +64,31 @@ function loadClip(v, hit, at, autoplay = true) {
   return from;
 }
 
+// public clips play in YouTube's own player. in a plan it stops at the end of the clip so the next one can start
+function ytUrl(hit, from, autoplay, stopAtEnd) {
+  const q = new URLSearchParams({start: Math.floor(from), autoplay: autoplay ? 1 : 0, rel: 0, enablejsapi: 1,
+    origin: location.origin, playsinline: 1});
+  if (stopAtEnd) q.set('end', Math.ceil(hit.end + 2));
+  return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(hit.youtube) + '?' + q;
+}
+
+function ytFrame(hit, from, autoplay, stopAtEnd) {
+  const f = document.createElement('iframe');
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  f.allowFullscreen = true;
+  f.src = ytUrl(hit, from, autoplay, stopAtEnd);
+  return f;
+}
+
+// the YouTube player says when it ends, if we ask it to talk to us
+$('#yt').onload = () => $('#yt').contentWindow?.postMessage(JSON.stringify({event: 'listening', id: 1, channel: 'widget'}), '*');
+window.addEventListener('message', e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin) || e.source !== $('#yt').contentWindow) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  const state = d.event === 'onStateChange' ? d.info : d.info?.playerState;
+  if (state === 0 && queue) playStep(queue.i + 1);
+});
+
 function play(hit, at, inQueue) {
   if (!inQueue) queue = null;
   const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
@@ -72,13 +97,22 @@ function play(hit, at, inQueue) {
   $('#prevStep').hidden = $('#nextStep').hidden = !queue;
   if (queue) { $('#prevStep').disabled = queue.i === 0; $('#nextStep').disabled = queue.i === queue.steps.length - 1; }
   $('#playErr').textContent = '';
+  const yt = !!hit.youtube;
+  v.hidden = yt; $('#yt').hidden = !yt;
+  if (yt) {
+    v.pause(); v.removeAttribute('src');
+    $('#yt').src = ytUrl(hit, from, true, !!queue);
+    $('#player').hidden = false;
+    return;
+  }
+  $('#yt').removeAttribute('src');
   loadClip(v, hit, at);
   v.onerror = () => $('#playErr').textContent = 'this video wont play here, is the library mounted?';
   $('#player').hidden = false;
 }
 
 // a frame from 20 seconds into the clip, small and lazy so a page of results stays quick
-const thumbUrl = (hit, at) => API + '/api/thumb/' + hit.video_id + '?' + new URLSearchParams({at: Math.round((at ?? hit.start) + 20), t: token});
+const thumbUrl = (hit, at) => hit.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(hit.youtube)}/mqdefault.jpg` : API + '/api/thumb/' + hit.video_id + '?' + new URLSearchParams({at: Math.round((at ?? hit.start) + 20), t: token});
 
 function thumbImg(hit) {
   const img = document.createElement('img');
@@ -103,6 +137,7 @@ function closePlayer() {
   queue = null;
   const v = $('#vid');
   v.pause(); v.removeAttribute('src'); v.load();
+  $('#yt').removeAttribute('src');
   $('#player').hidden = true;
 }
 
@@ -285,28 +320,41 @@ function side(name, hits, words) {
   const d = div('side');
   d.append(Object.assign(document.createElement('b'), {textContent: name}));
   if (!hits.length) { d.append(div('note', 'nothing from them on this')); return d; }
-  const v = document.createElement('video');
-  v.controls = true; v.playsInline = true; v.preload = 'metadata';
-  const err = div('err');
-  v.onerror = () => err.textContent = 'this video wont play here';
-  // one side at a time, so the two dont talk over each other
-  v.onplay = () => document.querySelectorAll('.side video').forEach(o => o !== v && o.pause());
-  d.append(v, err);
+  const holder = div('sideMedia'), err = div('err');
+  // a file plays in a video tag, a public clip in YouTube's player. starting one pauses the other side
+  const show = (h, autoplay) => {
+    err.textContent = '';
+    if (autoplay) document.querySelectorAll('.side').forEach(o => { if (o !== d) o.pauseSide?.(); });
+    if (h.youtube) {
+      holder.replaceChildren(ytFrame(h, Math.max(0, h.start - 3), autoplay, false));
+      return;
+    }
+    const v = document.createElement('video');
+    v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.poster = thumbUrl(h);
+    v.onerror = () => err.textContent = 'this video wont play here';
+    v.onplay = () => document.querySelectorAll('.side').forEach(o => { if (o !== d) o.pauseSide?.(); });
+    holder.replaceChildren(v);
+    loadClip(v, h, undefined, autoplay);
+  };
+  d.pauseSide = () => {
+    const m = holder.firstChild;
+    if (m?.tagName === 'VIDEO') m.pause();
+    else m?.contentWindow?.postMessage(JSON.stringify({event: 'command', func: 'pauseVideo', args: []}), '*');
+  };
+  d.append(holder, err);
   const list = div('sideList');
   hits.forEach((h, i) => {
     const row = div('sideClip' + (i ? '' : ' on'));
     row.innerHTML = `<div class="note">${esc(h.course)}, ${stamp(h.start)}</div><div>${highlight(h.text.slice(0, 180), words)}...</div>`;
     row.onclick = () => {
       list.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
-      row.classList.add('on'); err.textContent = '';
-      v.poster = thumbUrl(h);
-      loadClip(v, h);
+      row.classList.add('on');
+      show(h, true);
     };
     list.append(row);
   });
   d.append(list);
-  v.poster = thumbUrl(hits[0]);
-  loadClip(v, hits[0], undefined, false);
+  show(hits[0], false);
   return d;
 }
 

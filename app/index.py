@@ -11,6 +11,9 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 LINE = re.compile(r"^\[(\d+):(\d\d):(\d\d) to (\d+):(\d\d):(\d\d)\] (.*)$")
 WORD = re.compile(r"[A-Za-z0-9']+")
 VIDEO_EXT = re.compile(r"\.(mp4|mkv|avi|mov|m4v|wmv|webm|ts|mpg|mpeg|flv)$", re.I)
+# public videos keep their YouTube link as the source and play on YouTube
+YOUTUBE = re.compile(r"^https://www\.youtube\.com/watch\?v=([\w-]{11})$")
+YT_ID = re.compile(r"\s*\[[\w-]{11}\]$")
 # common words that happen to be an instructor's name
 NOT_NAMES = {"couch", "elder"}
 
@@ -150,8 +153,13 @@ class Index:
         return out
 
     def describe(self, cid, vid, start, end, text):
-        rel, _, length, damaged = self.videos[vid]
+        rel, source, length, damaged = self.videos[vid]
         parts = rel.split("/")
+        yt = YOUTUBE.match(source or "")
+        if yt:
+            return {"id": cid, "video_id": vid, "course": " / ".join(parts[:-1]), "video": YT_ID.sub("", parts[-1]),
+                    "type": "youtube", "youtube": yt.group(1), "start": start, "end": end,
+                    "length": length, "text": text, "damaged": False}
         return {"id": cid, "video_id": vid, "course": " / ".join(parts[:-1]) or parts[0],
                 "video": VIDEO_EXT.sub("", parts[-1]), "type": Path(parts[-1]).suffix.lower().lstrip("."),
                 "start": start, "end": end,

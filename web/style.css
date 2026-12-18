@@ -27,7 +27,7 @@ button:disabled { opacity:.5; cursor:default }
 .compare { display:grid; grid-template-columns:1fr 1fr; gap:14px }
 .side { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0 }
 .side > b { display:block; margin-bottom:8px }
-.side video { width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; display:block }
+.side video, .side iframe { width:100%; aspect-ratio:16/9; background:#000; border:0; border-radius:8px; display:block }
 .side .err:empty { display:none }
 .sideList { margin-top:8px }
 .sideClip { padding:8px; border-radius:8px; cursor:pointer; font-size:14px; line-height:1.4 }
@@ -148,6 +148,8 @@ footer form { display:flex; gap:8px; align-items:flex-end }
 #player .bar { display:flex; align-items:center; gap:10px; padding:10px 12px; font-size:14px }
 #player .bar span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #player video { width:100%; max-height:75vh; background:#000; display:block }
+#player iframe { width:100%; aspect-ratio:16/9; max-height:75vh; border:0; display:block; background:#000 }
+#player [hidden] { display:none }
 #player .err:empty { display:none }
 #player .err { padding:8px 12px; font-size:14px }
 @media (max-width:600px) { #player { padding:0 } #player .sheet { border-radius:0 } }

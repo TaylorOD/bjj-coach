@@ -14,6 +14,8 @@ VIDEOS = {
     2: ("Gordon Ryan/Systematically Attacking the Turtle Position/Vol 2.mp4", "M:\\bjj\\y", "00:57:00", "cut off"),
     3: ("Kimura from Everywhere by Damien Anderson/Part 1.mp4", "M:\\bjj\\z", "00:30:00", ""),
     4: ("Jacob Couch/Leg Locks/Vol 1.mp4", "M:\\bjj\\w", "00:30:00", ""),
+    5: ("YouTube/Knight Jiu Jitsu/10 Submissions from Williams Guard [2EXktThdERU]",
+        "https://www.youtube.com/watch?v=2EXktThdERU", "00:10:29", ""),
 }
 
 
@@ -34,6 +36,7 @@ class FakeIndex(Index):
         9: (2, 900, 960, "the crab ride when they turtle up"),
         10: (1, 30, 90, "stand up and get your grips"),
         11: (3, 300, 360, "kimura from closed guard"),
+        12: (5, 15, 75, "a smattering of things from shoulder clamp guard"),
     }
 
     def clip(self, cid):

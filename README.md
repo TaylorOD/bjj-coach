@@ -99,6 +99,16 @@ Play all goes through the clips in order and moves on by itself when each one en
 
 ![Danaher and Gordon on the knee cut pass side by side](docs/compare.jpg)
 
+## Public videos
+
+Besides my own instructionals it searches thousands of free videos from good teaching channels on YouTube, like Lachlan Giles, Knight Jiu Jitsu and Jon Thomas. `scripts/fetch_youtube.py` reads the channels in `scripts/channels.txt`, skips podcasts, vlogs and matches, and saves each video's captions as a transcript under `transcripts/YouTube/`. It goes slow so YouTube doesn't block it, and it picks up where it left off if it stops.
+
+Nothing gets downloaded but the captions. Those clips play in YouTube's own player inside the app, starting at the right second, so the channel still gets the view. In a study plan the next clip starts when one ends, same as my own videos.
+
+`build_index.py` keeps my own videos first so their ids never move when public ones are added, and it only embeds windows it hasn't seen before, so adding a few hundred videos takes seconds.
+
+![a Lachlan Giles video from YouTube playing at the spot it matched](docs/youtube.png)
+
 ## Running it on the NAS
 
 It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no GPU, but the search model only has to embed one short question at a time, which a CPU does fine. The answers come from OpenAI.
