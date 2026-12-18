@@ -414,3 +414,26 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .togetherRow .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
 .togetherRow .chip:disabled { opacity:.4 }
 .togetherRow .likeList { grid-column:1 / -1 }
+
+/* bigger screens get a wider page. shelves fill the row, chat and answers stay a readable width */
+@media (min-width:1100px) {
+  .wrap { max-width:1240px; padding:0 32px }
+  #inner > :not(.home):not(.me), footer form { max-width:860px; margin-left:auto; margin-right:auto }
+  #inner > .me { margin-right:max(0px, calc((100% - 860px) / 2)); max-width:min(700px, 85%) }
+  .home .hello { margin:40px auto 20px }
+  .hello b { font-size:30px }
+  .ideas { display:grid; grid-template-columns:repeat(4, 1fr); overflow:visible; margin:0 0 30px; padding:0 }
+  .idea { max-width:none; border:1px solid var(--line) }
+  .row { display:grid; grid-template-columns:repeat(5, 1fr); overflow:visible; scroll-snap-type:none }
+  .row .tile { width:auto; min-width:0 }
+  .row .tile:nth-child(n+6) { display:none }
+  .todayCard { padding:18px; gap:22px }
+  .todayCard .thumb { width:360px }
+  .todayBody b { font-size:22px }
+  .shelf { margin:30px 0 }
+}
+@media (min-width:1700px) {
+  .wrap { max-width:1600px }
+  .row { grid-template-columns:repeat(6, 1fr) }
+  .row .tile:nth-child(6) { display:block }
+}
