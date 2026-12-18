@@ -354,3 +354,9 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .planPart { margin:14px 0 6px }
 .stepBody .swap { justify-self:start; font-size:13px; padding:0; margin-top:2px }
 .drill { display:grid; gap:4px; margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--me); font-size:15px }
+.folderBar { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 10px }
+.folderBar .chip.on { background:var(--accent); color:#fff; border-color:var(--accent) }
+.folderHead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px }
+.folderPick { display:flex; flex-wrap:wrap; gap:8px 16px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; grid-column:1 / -1; margin-top:8px }
+.folderPick label { display:flex; align-items:center; gap:6px; font-size:15px }
+.folderPick input { width:18px; height:18px }

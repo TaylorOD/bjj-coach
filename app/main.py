@@ -323,14 +323,14 @@ class Save(BaseModel):
 @app.get("/api/saved", dependencies=[Depends(logged_in)])
 def saved():
     """Saved clips, newest first, each with its note."""
-    out = []
+    out, where = [], state["store"].folders_of()
     for clip, note, at, rel, start in state["store"].saved():
         hit = refind(clip, rel, start)
         if not hit:
             continue
         if hit["id"] != clip or rel is None:
             state["store"].moved(clip, hit["id"], hit["rel"], hit["start"])
-        out.append({**hit, "note": note, "saved_at": at})
+        out.append({**hit, "note": note, "saved_at": at, "folders": where.get(f"c{hit['id']}", [])})
     return out
 
 
@@ -409,6 +409,60 @@ def lost_saved():
         out.append({"clip": clip, "note": note, "saved_at": at, "video": Path(rel).stem if rel else "",
                     "start": start, "why": why})
     return out
+
+
+class FolderIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+
+class ItemIn(BaseModel):
+    item: str = Field(pattern=r"^(c\d{1,9}|m[0-9a-f]{10})$")
+
+
+@app.get("/api/folders", dependencies=[Depends(logged_in)])
+def folders():
+    return state["store"].folders()
+
+
+@app.post("/api/folders", dependencies=[Depends(logged_in)])
+def add_folder(body: FolderIn):
+    try:
+        fid = state["store"].add_folder(body.name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"id": fid}
+
+
+@app.get("/api/folders/{folder_id}", dependencies=[Depends(logged_in)])
+def folder(folder_id: int):
+    """A folder with its clips in order, each with its note."""
+    try:
+        f = state["store"].folder(folder_id)
+    except KeyError:
+        raise HTTPException(404, "no folder with that id")
+    by_id = {f"c{c['id']}": c for c in saved()}
+    return {"id": f["id"], "name": f["name"], "items": [by_id[i] for i in f["items"] if i in by_id]}
+
+
+@app.post("/api/folders/{folder_id}/delete", dependencies=[Depends(logged_in)])
+def delete_folder(folder_id: int):
+    state["store"].delete_folder(folder_id)
+    return {"ok": True}
+
+
+@app.post("/api/folders/{folder_id}/items", dependencies=[Depends(logged_in)])
+def file_item(folder_id: int, body: ItemIn):
+    try:
+        state["store"].file(folder_id, body.item)
+    except KeyError:
+        raise HTTPException(404, "no folder with that id")
+    return {"ok": True}
+
+
+@app.post("/api/folders/{folder_id}/items/delete", dependencies=[Depends(logged_in)])
+def unfile_item(folder_id: int, body: ItemIn):
+    state["store"].unfile(folder_id, body.item)
+    return {"ok": True}
 
 
 @app.get("/api/fixes", dependencies=[Depends(logged_in)])

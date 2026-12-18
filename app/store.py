@@ -26,6 +26,11 @@ class Store:
                 self.db.execute("alter table plans add column drill text not null default ''")
             if "spares" not in have:
                 self.db.execute("alter table plans add column spares text not null default '{}'")
+            # folders in Saved. an item is c<clip id> for a saved clip, so one clip can sit in many folders
+            self.db.execute("create table if not exists folders (id integer primary key autoincrement, "
+                            "name text not null unique collate nocase, made_at real not null)")
+            self.db.execute("create table if not exists folder_items (folder integer not null, item text not null, "
+                            "pos real not null, added_at real not null, primary key (folder, item))")
 
     def saved(self):
         """Saved clips, newest first, as (clip id, note, saved at, video path, start)."""
@@ -46,6 +51,8 @@ class Store:
             if old != new and not self.db.execute("select 1 from saved where clip=?", (new,)).fetchone():
                 self.db.execute("update saved set clip=? where clip=?", (new, old))
             self.db.execute("update saved set rel=?, start=? where clip=?", (rel, start, new))
+            if old != new:
+                self.db.execute("update or ignore folder_items set item=? where item=?", (f"c{new}", f"c{old}"))
 
     def unsave(self, clip):
         with self.lock, self.db:
@@ -80,3 +87,54 @@ class Store:
     def delete_plan(self, plan_id):
         with self.lock, self.db:
             self.db.execute("delete from plans where id=?", (plan_id,))
+
+    # folders
+
+    def folders(self):
+        """Every folder with how many things are in it, by name."""
+        with self.lock:
+            rows = self.db.execute("select f.id, f.name, count(i.item) from folders f left join folder_items i "
+                                   "on i.folder = f.id group by f.id order by f.name collate nocase").fetchall()
+        return [{"id": i, "name": n, "count": c} for i, n, c in rows]
+
+    def add_folder(self, name):
+        name = " ".join(name.split())[:60]
+        if not name:
+            raise ValueError("a folder needs a name")
+        with self.lock, self.db:
+            self.db.execute("insert into folders (name, made_at) values (?, ?) on conflict(name) do nothing", (name, time.time()))
+            fid = self.db.execute("select id from folders where name=?", (name,)).fetchone()[0]
+        return fid
+
+    def folder(self, fid):
+        with self.lock:
+            row = self.db.execute("select id, name from folders where id=?", (fid,)).fetchone()
+            if not row:
+                raise KeyError(fid)
+            items = [r[0] for r in self.db.execute("select item from folder_items where folder=? order by pos, added_at", (fid,))]
+        return {"id": row[0], "name": row[1], "items": items}
+
+    def delete_folder(self, fid):
+        """Only the folder goes. Its clips stay saved with their notes."""
+        with self.lock, self.db:
+            self.db.execute("delete from folder_items where folder=?", (fid,))
+            self.db.execute("delete from folders where id=?", (fid,))
+
+    def file(self, fid, item):
+        self.folder(fid)
+        with self.lock, self.db:
+            last = self.db.execute("select max(pos) from folder_items where folder=?", (fid,)).fetchone()[0] or 0
+            self.db.execute("insert into folder_items (folder, item, pos, added_at) values (?, ?, ?, ?) "
+                            "on conflict(folder, item) do nothing", (fid, item, last + 1, time.time()))
+
+    def unfile(self, fid, item):
+        with self.lock, self.db:
+            self.db.execute("delete from folder_items where folder=? and item=?", (fid, item))
+
+    def folders_of(self):
+        """item: [folder ids] for everything that's in a folder."""
+        out = {}
+        with self.lock:
+            for fid, item in self.db.execute("select folder, item from folder_items"):
+                out.setdefault(item, []).append(fid)
+        return out

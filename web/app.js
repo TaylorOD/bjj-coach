@@ -347,9 +347,77 @@ async function showSaved() {
     }
     bot.append(box);
   }
-  bot.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
-  if (list.length) bot.append(clipCards(list, [], false));
+  const area = div('savedArea');
+  bot.append(area);
+  await drawSaved(area, list);
   bot.scrollIntoView({block: 'start'});
+}
+
+// folders in Saved: chips to look at one folder, and a Folders button on each clip to put it in several
+async function drawSaved(area, list, open = null) {
+  const folders = await (await api('/api/folders')).json();
+  area.innerHTML = '';
+  const bar = div('folderBar');
+  const chip = (label, on, fn) => {
+    const b = Object.assign(document.createElement('button'), {className: 'chip' + (on ? ' on' : ''), textContent: label});
+    b.onclick = fn;
+    bar.append(b);
+  };
+  chip(`All saved ${list.length}`, open === null, () => drawSaved(area, list));
+  for (const f of folders) chip(`${f.name} ${f.count}`, open === f.id, () => drawSaved(area, list, f.id));
+  chip('New folder', false, async () => {
+    const name = prompt('Name the folder');
+    if (!name || !name.trim()) return;
+    try {
+      const {id} = await (await api('/api/folders', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: name.trim()})})).json();
+      drawSaved(area, list, id);
+    } catch (x) { area.append(div('err', x.message)); }
+  });
+  area.append(bar);
+  let shown = list;
+  if (open !== null) {
+    const f = await (await api('/api/folders/' + open)).json();
+    shown = f.items;
+    const head = div('folderHead');
+    head.innerHTML = `<span class="note">${shown.length ? `${shown.length} in ${esc(f.name)}` : `Nothing in ${esc(f.name)} yet. Use Folders on a saved clip to add it.`}</span>`;
+    const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete folder'});
+    del.onclick = async () => {
+      if (!confirm(`Delete the folder ${f.name}? Its clips and notes stay in Saved.`)) return;
+      await api(`/api/folders/${open}/delete`, {method: 'POST'});
+      drawSaved(area, await (await api('/api/saved')).json());
+    };
+    head.append(del);
+    area.append(head);
+  } else {
+    area.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
+  }
+  if (!shown.length) return;
+  const cards = clipCards(shown, [], false);
+  cards.querySelectorAll('.hit').forEach((card, i) => {
+    const c = shown[i];
+    const btn = Object.assign(document.createElement('button'), {className: 'folderBtn', textContent: c.folders?.length ? `Folders ${c.folders.length}` : 'Folders'});
+    btn.onclick = () => {
+      const old = card.querySelector('.folderPick');
+      if (old) { old.remove(); return; }
+      const pick = div('folderPick');
+      if (!folders.length) pick.append(div('note', 'No folders yet. Make one with New folder above.'));
+      for (const f of folders) {
+        const lab = document.createElement('label');
+        lab.innerHTML = `<input type="checkbox"${c.folders?.includes(f.id) ? ' checked' : ''}> ${esc(f.name)}`;
+        lab.querySelector('input').onchange = async e => {
+          await api(`/api/folders/${f.id}/items${e.target.checked ? '' : '/delete'}`, {method: 'POST',
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify({item: 'c' + c.id})});
+          c.folders = e.target.checked ? [...(c.folders || []), f.id] : (c.folders || []).filter(x => x !== f.id);
+          btn.textContent = c.folders.length ? `Folders ${c.folders.length}` : 'Folders';
+        };
+        pick.append(lab);
+      }
+      card.querySelector('.actions').after(pick);
+    };
+    card.querySelector('.actions').append(btn);
+  });
+  area.append(cards);
 }
 
 // the home page: chips to filter by position and kind, and a shelf of the best clips for each position
