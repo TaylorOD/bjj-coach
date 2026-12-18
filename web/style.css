@@ -218,3 +218,31 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .exTags { color:var(--accent); font-size:13px; margin-bottom:8px; overflow-wrap:anywhere }
 .hit.ex .text { margin:4px 0 6px }
 .actions .open { color:var(--soft); font-size:13px; align-self:center; margin-left:auto }
+
+/* home shelves: big tiles with a play button, like a video app */
+.home .hello { margin:22px auto 12px }
+.ideas { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -16px 22px; padding:0 16px }
+.ideas::-webkit-scrollbar, .row::-webkit-scrollbar, .chips::-webkit-scrollbar { display:none }
+.idea { flex:none; max-width:260px; white-space:normal; border-radius:16px }
+.idea:nth-child(n+4) { display:block }
+.new, .today { margin-bottom:6px }
+.new[hidden], .today[hidden] { display:none }
+.shelf { margin:22px 0 }
+.shelfHead b { font-size:18px; font-weight:650 }
+.row { gap:12px; scrollbar-width:none }
+.tile { width:260px }
+.tileImg { position:relative; border-radius:12px; overflow:hidden }
+.tileImg .thumb { width:100%; display:block; border-radius:0 }
+.tileImg::after { content:""; position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%;
+  background:rgba(255,255,255,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='%23111'/%3E%3C/svg%3E") 55% 50%/22px no-repeat;
+  box-shadow:0 2px 10px rgba(0,0,0,.35); pointer-events:none }
+.tileTitle { font-size:15px; margin-top:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.tileCourse { font-size:13px; -webkit-line-clamp:1 }
+@media (max-width:600px) {
+  .ideas { margin:0 -14px 20px; padding:0 14px }
+  .idea { max-width:240px; font-size:14px }
+  .tile { width:72vw; max-width:300px }
+  .home .hello { margin:18px auto 12px }
+  .hello b { font-size:21px }
+}
+@media (max-width:600px) { .home .hello span { display:none } .home .hello b { margin:0 } }

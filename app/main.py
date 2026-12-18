@@ -17,7 +17,7 @@ from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .terms import terms
 from .index import Index
-from .browse import Tags, browse
+from .browse import Tags, added, browse, whats_new
 from .examples import Examples
 from .daily import daily
 from .plans import make_plan
@@ -197,6 +197,14 @@ def browse_clips(position: str = Query("", max_length=40), kind: str = Query("",
                  only: str = Query("", max_length=100), source: str = Query("", pattern="^(|mine|youtube)$")):
     """Shelves of the best clips by position, or one list when a position or kind is picked."""
     return browse(state["tags"], index(), position, kind, only, source=source)
+
+
+@app.get("/api/new", dependencies=[Depends(logged_in)])
+def new_clips():
+    """The best clip from each of the newest courses and YouTube videos."""
+    if "added" not in state:  # file times only change when the library does, so look once
+        state["added"] = added(index(), config.VIDEO_ROOT, config.DATA_DIR)
+    return whats_new(state["tags"], index(), state["added"])
 
 
 @app.get("/api/daily", dependencies=[Depends(logged_in)])

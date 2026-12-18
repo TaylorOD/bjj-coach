@@ -7,6 +7,9 @@ from pathlib import Path
 from .tag import KINDS, POSITIONS
 
 SHELF = 12
+# kinds that make good shelves next to the positions, with the name to show
+KIND_SHELVES = {"takedown": "takedowns", "submission": "submissions", "sweep": "sweeps", "pass": "passes",
+                "escape": "escapes"}
 
 
 class Tags:
@@ -68,7 +71,48 @@ def browse(tags, index, position="", kind="", only="", today=None, source=""):
             if clips:
                 for c in clips:
                     c.pop("text")
-                shelves.append({"position": p, "clips": clips})
+                shelves.append({"position": p, "label": p, "clips": clips})
+        for k, label in KIND_SHELVES.items():
+            clips = pick([r for r in rows if r[2] == k and r[4] >= 4], index, SHELF, 2, seed + k)
+            if clips:
+                for c in clips:
+                    c.pop("text")
+                shelves.append({"kind": k, "label": label, "clips": clips})
         return {"tagged": len(rows), "counts": counts, "shelves": shelves}
     hits = [r for r in rows if (not position or r[1] == position) and (not kind or r[2] == kind)]
     return {"tagged": len(rows), "counts": counts, "clips": pick(hits, index, 60, 4, seed)}
+
+
+def added(index, video_root, data_dir):
+    """When each course or YouTube video showed up: the newest file time among its videos."""
+    when = {}
+    for vid, (rel, source, *_rest) in index.videos.items():
+        yt = (source or "").startswith("https://www.youtube.com/")
+        path = Path(data_dir) / "transcripts" / (rel + ".txt") if yt else Path(video_root) / rel
+        try:
+            t = path.stat().st_mtime
+        except OSError:
+            continue
+        group = rel if yt else rel.rsplit("/", 1)[0]  # each YouTube video on its own, instructionals by course
+        when[group] = max(when.get(group, 0), t)
+    return when
+
+
+def whats_new(tags, index, when, n=SHELF):
+    """The best clip from each of the newest courses and YouTube videos."""
+    best = {}
+    for cid, position, kind, title, score in tags.rows():
+        try:
+            rel = index.videos[index.clip_video(cid)][0]
+        except KeyError:
+            continue
+        group = rel if rel.startswith("YouTube/") else rel.rsplit("/", 1)[0]
+        if group in when and (group not in best or score > best[group][4]):
+            best[group] = (cid, position, kind, title, score)
+    out = []
+    for group in sorted(best, key=lambda g: -when[g])[:n]:
+        cid, position, kind, title, score = best[group]
+        c = index.clip(cid)
+        c.pop("text")
+        out.append({**c, "title": title, "position": position, "kind": kind, "score": score})
+    return out

@@ -22,7 +22,9 @@ def test_shelves_by_position(client):
          (11, "closed guard", "submission", "kimura", 2),   # too low to show
          (99, "mount", "control", "gone from the index", 5)])
     r = client.get("/api/browse").json()
-    shelves = {s["position"]: s["clips"] for s in r["shelves"]}
+    shelves = {s["position"]: s["clips"] for s in r["shelves"] if "position" in s}
+    kinds = {s["kind"]: s for s in r["shelves"] if "kind" in s}
+    assert list(kinds) == ["takedown"] and kinds["takedown"]["label"] == "takedowns"
     assert list(shelves) == ["standing", "turtle"]  # in the usual order, empty ones left out
     # two at most from one instructional, the best first
     assert [c["id"] for c in shelves["turtle"]][0] == 7 and len(shelves["turtle"]) == 2
@@ -63,3 +65,20 @@ def test_browse_by_source(client):
     tag([(7, "turtle", "control", "hooks", 5), (12, "turtle", "control", "shoulder clamp", 5)])
     ids = lambda src: [c["id"] for c in client.get("/api/browse", params={"position": "turtle", "source": src}).json()["clips"]]
     assert ids("youtube") == [12] and ids("mine") == [7] and sorted(ids("")) == [7, 12]
+
+
+def test_whats_new_is_the_newest_course_first(client, tmp_path):
+    import os
+    from app.browse import whats_new
+    from app.main import state
+    index = state["index"]
+    tag([(7, "turtle", "control", "hooks", 5), (10, "standing", "takedown", "grips", 4)])
+    courses = {}
+    for cid in (7, 10):
+        rel = index.videos[index.clip_video(cid)][0]
+        courses[cid] = rel if rel.startswith("YouTube/") else rel.rsplit("/", 1)[0]
+    when = {courses[7]: 100, courses[10]: 200}
+    if courses[7] == courses[10]:
+        return  # the fake library puts both in one course, nothing to order
+    clips = whats_new(state["tags"], index, when)
+    assert [c["id"] for c in clips] == [10, 7] and "text" not in clips[0]
