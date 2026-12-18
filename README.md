@@ -141,14 +141,14 @@ It runs on my TrueNAS box as a custom app, so my PC can be off. The NAS has no G
 
 The image is built by GitHub Actions and pushed to `ghcr.io/taylorod/bjj_coach`. It has ffmpeg and the search model baked in, and it doesnt have any transcripts or videos. Those get mounted read only from the NAS.
 
-It isnt on the public internet. The coach only listens on the NAS itself, and the Tailscale app thats already on my NAS serves it at `https://truenas-nas.<tailnet>.ts.net` to my own devices only. So my phone needs Tailscale on to use it, and nobody else can even reach the login page.
+It isnt on the public internet. The coach only listens on the NAS itself, and its own Tailscale container serves it at `https://bjj.<tailnet>.ts.net` to my own devices only. taylordorsett.com/bjj-coach just sends you there. So my phone needs Tailscale on to use it, and nobody else can even reach the login page.
 
 The setup is in `deploy/`:
 
 1. Copy `transcripts/` and `search-index/` to the NAS
 2. Fill in `secrets.env` on the NAS from `deploy/secrets.example.env`
 3. Paste `deploy/compose.yaml` into a TrueNAS custom app
-4. In the Tailscale app's shell, run `tailscale serve --bg 8766`
+4. Open the login link in the tailscale container's log, then in the Tailscale admin console give bjj the NAS's tag and turn off key expiry
 5. In the coach app's shell, run `nohup python -m app.tag > /state/tag.log 2>&1 &` once to tag the clips
 
 ![the coach on the NAS over Tailscale](docs/tailnet.jpg)

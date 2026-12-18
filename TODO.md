@@ -6,8 +6,9 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 1. Get the full OutlierDB export from the other chat (6,358 records, 35,517 clips, 3,884 YouTube videos) onto the PC, build examples.sqlite from it, copy it to the NAS data folder and restart the app. Then stop the slow page pull
 2. Resources that point at paid instructionals (no YouTube link) name the course and timestamp, so link them to videos in my library when I own them
 
+3. Match examples show the same video over and over, like one foot sweep breakdown 5 times. Show each video once
+
 ## Waiting on Taylor
-3. Approve the bjj machine in Tailscale, then point taylordorsett.com/bjj-coach at bjj.tail071028.ts.net
 4. New copies of the 3 damaged videos in needs-new-copy.md
 
 ## Public videos
@@ -71,6 +72,8 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 40. Shut off the local test server on the PC when we're done testing
 
 ## Done
+* The coach has its own address, bjj.tail071028.ts.net, and taylordorsett.com/bjj-coach goes there. The old truenas-nas address still works
+* Full OutlierDB export in, 35,517 clips. Purple belt favicon. No more zooming into the ask box
 * Renamed the repo to bjj-coach, so the link is taylordorsett.com/bjj-coach. The old /bjj_coach link forwards to it
 * What's new shows a mix, two at most from one channel or instructor
 * Fixed index and the last three PRs deployed to the NAS. Mussolini lock now says it isnt in the library. Phone layout redone in a chat app style. Real match examples added to search and answers
