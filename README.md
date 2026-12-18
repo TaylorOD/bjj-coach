@@ -109,6 +109,16 @@ Moves go by a lot of names. The americana is also the american lock, the keylock
 
 ![searching keylock finds the american lock clips](docs/terms.jpg)
 
+## Real match examples
+
+Instructionals explain a move, but it helps to see it happen in a real match. OutlierDB has tagged tens of thousands of moments from competition footage, and every page shows the players, the tags, the times and a short description to anyone signed out.
+
+`scripts/fetch_outlierdb.py` reads those public pages one at a time, about one a second, and saves them to `outlierdb/pages.jsonl` in the data folder. It can be stopped and started. `scripts/build_examples.py` turns them into `outlierdb/examples.sqlite`. A sequence gets its YouTube video from the match page with the same players, and a breakdown has its own.
+
+Search and answers show a few of them under the clips, with the ones that have a video first. Play opens YouTube at the right second, and the OutlierDB link opens the original page.
+
+![front headlock examples](docs/examples.jpg)
+
 ## Public videos
 
 Besides my own instructionals it searches thousands of free videos from good teaching channels on YouTube, like Lachlan Giles, Knight Jiu Jitsu and Jon Thomas. `scripts/fetch_youtube.py` reads the channels in `scripts/channels.txt`, skips podcasts, vlogs and matches, and saves each video's captions as a transcript under `transcripts/YouTube/`. It goes slow so YouTube doesn't block it, and it picks up where it left off if it stops.
