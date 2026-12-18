@@ -15,25 +15,11 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 8. B Team is on the channel list but near the end, so check it actually gets pulled
 
 ## Tags
-9. Have subagents spot check a sample of the GPT mini tags and fix the bad ones with Claude
-10. Old tags were made before the tagger was told to use the usual English names, so some titles say keylock or juji gatame. Retag titles if it bugs us
+9. The spot check of 500 clips found about 3 in 10 with a wrong position, kind or title, over half the titles longer than 6 words, and 91% scored 4 or 5. Fix the prompt first: guard retention goes to the bottom player's guard, other is a last resort, ignore the course name, a hard 6 word limit and example clips for each score. Then try it on the same 500 before retagging all 45k
+10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. It and the report are in bjj-transcripts/tagcheck. Apply it to the live tags with the app stopped, or skip it if we retag
 
 ## Features
 Each one can be its own PR.
-
-### Make one real clip work
-11. Paste a YouTube link. Take watch, share, live and Shorts links and read the start time if there is one. Two links to the same video find one source
-12. Mark the start and end while watching. Let me adjust either time, preview and edit later. Reject a backwards range. A second moment in the same video keeps both
-13. Give each moment a permanent ID that keeps the source, times, note and tags together. Rebuild the index and check old saved clips, notes and plans still open the right moment
-14. Search notes and tags even without captions, using the move dictionary. A five second clip tagged foot sweep turns up even if nobody talks
-15. Replay, loop, slower playback and a few seconds of lead in. Test YouTube and local video apart. Leaving a loop goes back to normal plan playback
-
-### Browse competition footage
-16. Store both athletes, event, date, sport, gi or no gi and the result if known. Leave unknowns blank. One event video can hold several matches and one match many clips
-17. Match page with clips in order, timestamps, notes and tags. Tap a moment to open the whole match at that spot. A match with no clips still shows its source link
-18. Athlete and event pages. Search either athlete, alternate spellings too. Tell the athlete doing the move from the opponent, and leave it unknown when it isnt clear
-19. Split what the video shows (lesson or competition) from where it lives (NAS or YouTube) and filter each on its own. Keep my private library results
-20. More like this. Rank by technique and position, then offer another athlete or instructor. Hide repeat windows of the same exchange
 
 ### Handle more sources
 21. Preview a local JSON import. Count new, updated, duplicate, missing links and empty clip lists before writing anything. Keep the original export out of git
@@ -69,6 +55,9 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 40. Shut off the local test server on the PC when we're done testing
 
 ## Done
+* Paste any YouTube link and mark moments in it with notes and tags. Moments and saved clips keep working after an index rebuild. Your moments show up in search by any name of the move
+* Replay, loop, slow motion and lead in on the player, tested on mp4, mkv and YouTube
+* Match details (athletes, event, date, gi, result), a match page with every clip in order, athlete and event pages, a lesson or competition filter apart from where the video lives, and Similar on every card
 * Match examples show each video once, with its other good moments as times you can tap
 * The coach has its own address, bjj.tail071028.ts.net, and taylordorsett.com/bjj-coach goes there. The old truenas-nas address still works
 * Full OutlierDB export in, 35,517 clips. Purple belt favicon. No more zooming into the ask box
