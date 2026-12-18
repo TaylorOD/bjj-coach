@@ -26,6 +26,7 @@ from .daily import daily
 from .plans import make_plan
 from .store import Store
 from .moments import MATCH_FIELDS, Moments, parse_youtube
+from .like import like_clip, like_example
 
 state = {}
 
@@ -259,6 +260,20 @@ def event(name: str):
     if not e:
         raise HTTPException(404, "no matches at that event")
     return e
+
+
+@app.get("/api/like/{clip_id}", dependencies=[Depends(logged_in)])
+def more_like(clip_id: str, source: str = Query("", pattern=SOURCE)):
+    """More like one clip: same move and position, someone else first, each exchange once.
+    An id starting with x is an OutlierDB example."""
+    try:
+        if clip_id.startswith("x"):
+            return like_example(state["examples"], clip_id[1:])
+        if not clip_id.isdigit():
+            raise KeyError(clip_id)
+        return like_clip(index(), state["tags"], int(clip_id), source)
+    except KeyError:
+        raise HTTPException(404, "no clip with that id")
 
 
 @app.get("/api/names", dependencies=[Depends(logged_in)])

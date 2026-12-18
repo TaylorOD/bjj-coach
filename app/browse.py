@@ -29,6 +29,21 @@ class Tags:
         finally:
             db.close()
 
+    def get(self, clips):
+        """{clip: (position, kind, title, score)} for the clips given that have tags."""
+        clips = list(clips)
+        if not clips or not self.path.is_file():
+            return {}
+        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
+        try:
+            rows = db.execute(f"select clip, position, kind, title, score from tags where clip in "
+                              f"({','.join('?' * len(clips))})", clips).fetchall()
+        except sqlite3.OperationalError:
+            return {}
+        finally:
+            db.close()
+        return {r[0]: r[1:] for r in rows}
+
 
 def pick(rows, index, n, per_course, seed):
     """The best n, mixed up a little each day, with no more than per_course from one instructional."""

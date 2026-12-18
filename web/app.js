@@ -220,7 +220,7 @@ function clipCards(hits, words, numbered) {
       ${h.damaged ? '<span class="bad">video is cut off</span>' : ''}
       <span class="time">${stamp(h.start)} to ${stamp(h.end)}</span></div>
       <div class="text">${highlight(h.text, words)}</div>
-      <div class="actions"><button class="play">Play</button><button class="more">More context</button><button class="save"></button></div>
+      <div class="actions"><button class="play">Play</button><button class="more">More context</button><button class="likeBtn">Similar</button><button class="save"></button></div>
       <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>
       <div class="ctx" hidden></div></div>`;
     d.prepend(thumbImg(h));
@@ -233,6 +233,7 @@ function clipCards(hits, words, numbered) {
     } else {
       saveControls(d, h);
       d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
+    d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
     }
     box.append(d);
   });
@@ -260,8 +261,9 @@ async function examples(bot, q) {
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
         `<button class="chip" data-i="${i}" title="${esc(m.text)}">${stamp(m.start)}</button>`).join('')}</div>` : ''}
-      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
+      <div class="actions">${h.youtube ? '<button class="play">Play</button>' : ''}${h.match ? '<button class="whole">Whole match</button>' : ''}<button class="likeBtn">Similar</button><a class="open" href="${esc(h.url)}" target="_blank" rel="noopener">OutlierDB</a></div></div>`;
     if (h.youtube) { d.prepend(thumbImg(h)); d.querySelector('.play').onclick = () => play(h); }
+    d.querySelector('.likeBtn').onclick = () => moreLike(d.querySelector('.body'), h);
     d.querySelector('.whole')?.addEventListener('click', () => showMatch(h.match, h.start).catch(err => add(div('err', 'that didnt work: ' + err.message))));
     d.querySelectorAll('.exMore .chip').forEach(b => b.onclick = () => {
       const m = h.more[+b.dataset.i];
@@ -546,6 +548,31 @@ async function listSources(box, out) {
     row.innerHTML = `<img class="thumb" alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(s.key)}/mqdefault.jpg">
       <div><b>${esc(s.title || 'YouTube video')}</b><div class="note">${s.moments ? s.moments + ' moments' : 'no moments yet'}</div></div>`;
     row.onclick = () => openSource(out, s, 0);
+    box.append(row);
+  }
+}
+
+// other clips of the same move, from someone else first. tap again to hide
+async function moreLike(body, h) {
+  const old = body.querySelector('.likeList');
+  if (old) { old.remove(); return; }
+  const box = div('likeList');
+  box.append(div('note', 'looking...'));
+  body.append(box);
+  let list = [];
+  try { list = await (await api('/api/like/' + encodeURIComponent(h.id) + '?' + new URLSearchParams({source: srcValue()}))).json(); }
+  catch (x) { box.innerHTML = ''; box.append(div('err', x.message)); return; }
+  box.innerHTML = '';
+  if (!list.length) { box.append(div('note', 'nothing else like this')); return; }
+  box.append(div('note sectionHead', 'Similar clips'));
+  for (const x of list) {
+    const row = div('likeRow');
+    row.append(thumbImg(x));
+    const text = div('likeText');
+    text.innerHTML = `<b>${esc(x.title ? cap(x.title) : x.video)}</b><span class="note">${x.example ? esc((x.text || '').slice(0, 100)) + ((x.text || '').length > 100 ? '...' : '') : esc(x.course) + ', ' + stamp(x.start)}</span>
+      ${x.why ? `<span class="exTags">${esc(x.why)}</span>` : ''}`;
+    row.append(text);
+    row.onclick = () => x.youtube || !x.example ? play(x) : showMatch(x.match, x.start).catch(fail);
     box.append(row);
   }
 }

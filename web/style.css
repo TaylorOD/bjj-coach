@@ -122,7 +122,7 @@ footer { border-top:1px solid var(--line); padding:10px 0 14px; padding-bottom:m
   .hit .body { display:contents }
   .thumb { width:112px; grid-row:1 }
   .hit .top { grid-column:2; align-self:center }
-  .hit .text, .hit .actions, .hit .ctx, .hit .noteIn, .hit .exTitle, .hit .exTags, .hit .exMore { grid-column:1 / -1 }
+  .hit .text, .hit .actions, .hit .ctx, .hit .noteIn, .hit .exTitle, .hit .exTags, .hit .exMore, .hit .exGame, .hit .likeList { grid-column:1 / -1 }
   .me { max-width:92% }
 }
 #login { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:10; padding:20px }
@@ -309,3 +309,12 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .unclear summary { cursor:pointer }
 .personLink, .eventLink { font:inherit; color:inherit; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px }
 .eventLink { color:var(--soft) }
+.likeList { margin-top:10px; border-top:1px solid var(--line); padding-top:6px; display:grid; gap:4px }
+.likeList .sectionHead { margin:4px 0 }
+.likeRow { display:flex; gap:10px; align-items:flex-start; padding:6px; border-radius:10px; cursor:pointer }
+.likeRow:hover { background:var(--bg) }
+.likeRow .thumb { width:96px; flex:none; aspect-ratio:16/9; object-fit:cover; border-radius:6px }
+.likeText { display:grid; gap:2px; min-width:0; font-size:14px; overflow-wrap:anywhere }
+.likeList { min-width:0 }
+.likeText .note { font-size:12px }
+.likeText { flex:1 }
