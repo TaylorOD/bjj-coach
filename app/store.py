@@ -31,6 +31,9 @@ class Store:
                             "name text not null unique collate nocase, made_at real not null)")
             self.db.execute("create table if not exists folder_items (folder integer not null, item text not null, "
                             "pos real not null, added_at real not null, primary key (folder, item))")
+            have = {r[1] for r in self.db.execute("pragma table_info(folders)")}
+            if "last" not in have:  # where I stopped playing it, so another device picks up there
+                self.db.execute("alter table folders add column last text")
 
     def saved(self):
         """Saved clips, newest first, as (clip id, note, saved at, video path, start)."""
@@ -108,11 +111,26 @@ class Store:
 
     def folder(self, fid):
         with self.lock:
-            row = self.db.execute("select id, name from folders where id=?", (fid,)).fetchone()
+            row = self.db.execute("select id, name, last from folders where id=?", (fid,)).fetchone()
             if not row:
                 raise KeyError(fid)
             items = [r[0] for r in self.db.execute("select item from folder_items where folder=? order by pos, added_at", (fid,))]
-        return {"id": row[0], "name": row[1], "items": items}
+        return {"id": row[0], "name": row[1], "items": items, "last": row[2] if row[2] in items else None}
+
+    def move(self, fid, item, to):
+        """Puts an item at a new place in the folder, counting from 0."""
+        items = self.folder(fid)["items"]
+        if item not in items:
+            raise KeyError(item)
+        items.remove(item)
+        items.insert(max(0, min(to, len(items))), item)
+        with self.lock, self.db:
+            self.db.executemany("update folder_items set pos=? where folder=? and item=?",
+                                [(i, fid, it) for i, it in enumerate(items)])
+
+    def played(self, fid, item):
+        with self.lock, self.db:
+            self.db.execute("update folders set last=? where id=?", (item, fid))
 
     def delete_folder(self, fid):
         """Only the folder goes. Its clips stay saved with their notes."""
@@ -130,6 +148,10 @@ class Store:
     def unfile(self, fid, item):
         with self.lock, self.db:
             self.db.execute("delete from folder_items where folder=? and item=?", (fid, item))
+
+    def unfile_everywhere(self, item):
+        with self.lock, self.db:
+            self.db.execute("delete from folder_items where item=?", (item,))
 
     def folders_of(self):
         """item: [folder ids] for everything that's in a folder."""

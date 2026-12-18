@@ -30,3 +30,33 @@ def test_a_folder_follows_a_clip_that_moved(tmp_path):
     s.file(f, "c5")
     s.moved(5, 9, "a.mp4", 60)
     assert s.folder(f)["items"] == ["c9"]
+
+
+def test_a_folder_plays_in_my_order_with_my_own_moments_and_remembers_where_i_was(client):
+    client.post("/api/saved", json={"clip_id": 7})
+    client.post("/api/saved", json={"clip_id": 8})
+    src = client.post("/api/sources", json={"url": "dQw4w9WgXcQ"}).json()["id"]
+    mid = client.post(f"/api/sources/{src}/moments", json={"start": 10, "end": 20, "note": "my knee cut"}).json()["id"]
+    f = client.post("/api/folders", json={"name": "Passing"}).json()["id"]
+    for it in ("c7", "c8", mid):
+        client.post(f"/api/folders/{f}/items", json={"item": it})
+    order = lambda: [i["item"] for i in client.get(f"/api/folders/{f}").json()["items"]]
+    assert order() == ["c7", "c8", mid]
+
+    client.post(f"/api/folders/{f}/move", json={"item": mid, "to": 0})
+    assert order() == [mid, "c7", "c8"]
+    client.post(f"/api/folders/{f}/move", json={"item": "c7", "to": 99})
+    assert order() == [mid, "c8", "c7"]
+    assert client.post(f"/api/folders/{f}/move", json={"item": "c1", "to": 0}).status_code == 404
+
+    got = client.get(f"/api/folders/{f}").json()
+    mine = got["items"][0]
+    assert mine["mine"] and mine["youtube"] == "dQw4w9WgXcQ" and mine["note"] == "my knee cut" and got["last"] is None
+
+    client.post(f"/api/folders/{f}/played", json={"item": "c8"})
+    assert client.get(f"/api/folders/{f}").json()["last"] == "c8"
+
+    client.post(f"/api/moments/{mid}/delete")
+    assert order() == ["c8", "c7"]
+    client.post(f"/api/folders/{f}/items/delete", json={"item": "c8"})
+    assert client.get(f"/api/folders/{f}").json()["last"] is None  # it isnt in there any more
