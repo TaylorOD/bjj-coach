@@ -229,15 +229,27 @@ def daily_clip():
 
 
 
+def match_filters(athlete: str = Query("", max_length=80), event: str = Query("", max_length=80),
+                  year: str = Query("", max_length=4), gi: str = Query("", max_length=10),
+                  weight: str = Query("", max_length=40), belt: str = Query("", max_length=20)):
+    """Who, where, when, gi, weight and belt for the match clips. These narrow things down, theyre not tags."""
+    return {"athlete": athlete, "event": event, "year": year, "gi": gi, "weight": weight, "belt": belt}
+
+
+@app.get("/api/match-filters", dependencies=[Depends(logged_in)])
+def match_filter_choices():
+    return state["examples"].facets()
+
+
 @app.get("/api/examples", dependencies=[Depends(logged_in)])
 def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6, ge=1, le=20),
-             source: str = Query("", pattern=SOURCE)):
+             source: str = Query("", pattern=SOURCE), f: dict = Depends(match_filters)):
     """Times the move in the question happened in a real match, plus short breakdowns of it.
     None of these are in my library, so asking for only mine gets none."""
     where, what = split_source(source)
     if where == "mine":
         return []
-    return state["examples"].find(q, n, kind={"match": "sequence", "lesson": "resource"}.get(what, ""))
+    return state["examples"].find(q, n, kind={"match": "sequence", "lesson": "resource"}.get(what, ""), filters=f)
 
 
 @app.get("/api/matches/{match_id}", dependencies=[Depends(logged_in)])
@@ -531,25 +543,33 @@ def delete_log(entry: int):
 
 
 @app.get("/api/together", dependencies=[Depends(logged_in)])
-def together(move: str = Query("", max_length=100)):
+def together(move: str = Query("", max_length=100), f: dict = Depends(match_filters)):
     """What shows up with a technique in the match clips, counted by clips and by matches. No win rates."""
     t = state["together"]
+    allowed = state["examples"].allowed(f)
     if not move.strip():
-        return {"top": t.top()}
+        return {"top": t.top(allowed=allowed)}
     name = t.name(move)
     if not name:
         return {"missing": f"{move.strip()} doesnt show up in the match clips"}
-    return t.summary(name)
+    s = t.summary(name, allowed=allowed)
+    if allowed is not None and not s["clips"]:
+        return {"missing": f"{cap_first(name)} doesnt show up in the match clips with those filters"}
+    return s
+
+
+def cap_first(s):
+    return s[:1].upper() + s[1:]
 
 
 @app.get("/api/together/clips", dependencies=[Depends(logged_in)])
 def together_clips(a: str = Query(..., max_length=100), b: str = Query(..., max_length=100),
-                   by: str = Query("clips", pattern="^(clips|matches)$")):
+                   by: str = Query("clips", pattern="^(clips|matches)$"), f: dict = Depends(match_filters)):
     t = state["together"]
     x, y = t.name(a), t.name(b)
     if not x or not y:
         raise HTTPException(404, "one of those moves isnt in the match clips")
-    items, total = t.clips(x, y, by)
+    items, total = t.clips(x, y, by, allowed=state["examples"].allowed(f))
     return {"items": items, "total": total}
 
 

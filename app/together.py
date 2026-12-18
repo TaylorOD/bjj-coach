@@ -8,6 +8,7 @@ import threading
 from collections import Counter
 from functools import lru_cache
 
+from .examples import BELT, WEIGHT, YEAR
 from .like import moves
 from .pair import GENERIC, real, squashed
 from .terms import norm, terms
@@ -24,7 +25,11 @@ NOT_MOVES = {"technique", "concept", "sequence", "female", "male", "kids", "poin
              "ufcbjj", "cji", "cjigilestrials", "thugtrials", "combatjiujitsu", "ebi", "bjjstars", "onechampionship",
              "ncaa", "adccworlds", "adccwestcoasttrials", "adcceastcoasttrials", "adcceuropeantrials",
              "adccasiaoceaniatrials", "ibjjfworlds", "ibjjfpans", "ibjjfeuropeans", "wno", "pgf", "aiga", "a1", "a2"}
-NOT_MOVE_SHAPES = re.compile(r"^(\d+|\d+kg|.*weight|.*belt)$")
+
+
+def not_move_shape(tag):
+    """Years, weight classes and belts are filters. Numbers like 5050 and 411 are real positions, so they stay."""
+    return bool(YEAR.match(tag) or WEIGHT.match(tag) or BELT.match(tag))
 
 
 def squash(text):
@@ -38,7 +43,7 @@ def tag_moves(tag):
     kind, name = squashed().get(tag, (None, None))
     if kind == "move":
         return tuple(real(moves(name)) or ([name] if norm(name) not in GENERIC else []))
-    if kind == "position" or tag in NOT_MOVES or NOT_MOVE_SHAPES.match(tag) or norm(tag) in GENERIC:
+    if kind == "position" or tag in NOT_MOVES or not_move_shape(tag) or norm(tag) in GENERIC:
         return ()
     return ("#" + tag,)
 
@@ -89,20 +94,38 @@ class Together:
                 return m
         return None
 
-    def matches_with(self, move):
-        return {m for m, ms in self.match_moves.items() if move in ms}
-
-    def summary(self, move, n=15):
+    def _view(self, allowed=None):
+        """The counts, only over the clips the match filters allow. None means every clip."""
         self._build()
-        mine = self.by_move.get(move, set())
+        if allowed is None:
+            return self.by_move, self.match_moves
+        if getattr(self, "_last", (None,))[0] is not allowed:
+            by_move, match_moves = {}, {}
+            for x in allowed:
+                ms = self.clip_moves.get(x)
+                if not ms:
+                    continue
+                for m in ms:
+                    by_move.setdefault(m, set()).add(x)
+                if self.clip_match[x]:
+                    match_moves.setdefault(self.clip_match[x], set()).update(ms)
+            self._last = (allowed, by_move, match_moves)
+        return self._last[1], self._last[2]
+
+    def matches_with(self, move, allowed=None):
+        return {m for m, ms in self._view(allowed)[1].items() if move in ms}
+
+    def summary(self, move, n=15, allowed=None):
+        by_move, match_moves = self._view(allowed)
+        mine = by_move.get(move, set())
         clips = Counter(o for x in mine for o in self.clip_moves[x] if o != move)
-        in_matches = self.matches_with(move)
-        matches = Counter(o for m in in_matches for o in self.match_moves[m] if o != move)
+        in_matches = self.matches_with(move, allowed)
+        matches = Counter(o for m in in_matches for o in match_moves[m] if o != move)
         rows, also = [], []
         for o in set(clips) | set(matches):
             r = {"move": o, "clips": clips.get(o, 0), "matches": matches.get(o, 0)}
             # a wider or narrower name for the same thing, like heel hook and leg lock, isnt "together"
-            theirs = len(self.by_move.get(o, ()))
+            theirs = len(by_move.get(o, ()))
             if r["clips"] >= SAME * len(mine) or (theirs >= 5 and r["clips"] >= SAME * theirs):
                 also.append(r)
             else:
@@ -112,24 +135,25 @@ class Together:
         return {"move": move, "clips": len(mine), "matches": len(in_matches), "with": rows[:n],
                 "also": [r["move"] for r in also[:5]]}
 
-    def top(self, n=24):
+    def top(self, n=24, allowed=None):
         """The moves with the most matches, to start from."""
-        self._build()
-        counts = Counter(m for ms in self.match_moves.values() for m in ms)
+        counts = Counter(m for ms in self._view(allowed)[1].values() for m in ms)
         return [{"move": m, "matches": c} for m, c in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:n]]
 
-    def clips(self, a, b, by="clips", n=40):
+    def clips(self, a, b, by="clips", n=40, allowed=None):
         """The clips behind a count, and the count. by=clips: clips showing both. by=matches: each match that has
         both, with its first clip of each, so you can see how they connect."""
-        self._build()
+        by_move = self._view(allowed)[0]
         if by == "clips":
-            ids = sorted(self.by_move.get(a, set()) & self.by_move.get(b, set()))
+            ids = sorted(by_move.get(a, set()) & by_move.get(b, set()))
             rows = self._rows(ids)
             rows.sort(key=lambda r: (r["match"] or "", r["start"] or 0))
             return [self.examples._hit(r) for r in rows[:n]], len(ids)
         # by match: in each match that has both, its first clip of each, so the list counts matches
-        both = sorted(self.matches_with(a) & self.matches_with(b))
-        ids = [x for x, m in self.clip_match.items() if m in set(both[:n // 2]) and self.clip_moves[x] & {a, b}]
+        both = sorted(self.matches_with(a, allowed) & self.matches_with(b, allowed))
+        pick = set(both[:n // 2])
+        ids = [x for x, m in self.clip_match.items() if m in pick and self.clip_moves[x] & {a, b}
+               and (allowed is None or x in allowed)]
         rows = sorted(self._rows(ids), key=lambda r: (r["match"], r["start"] or 0))
         keep, seen = [], set()
         for r in rows:

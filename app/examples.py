@@ -5,6 +5,7 @@ can come with a few times someone actually hit it in competition.
 """
 import difflib
 import re
+from collections import Counter
 import sqlite3
 import unicodedata
 from pathlib import Path
@@ -15,6 +16,12 @@ from .terms import norm, terms
 STOP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
         "their", "them", "does", "should", "can", "are", "about", "there", "then", "would", "do", "i", "my", "if",
         "to", "a", "an", "of", "on", "in", "is", "it", "get", "finish", "hit", "set", "up"}
+
+# tags that say when, what weight or what belt. theyre filters, not what happened
+YEAR = re.compile(r"^(19|20)\d\d$")
+WEIGHT = re.compile(r"^(\d+kg|\w*weight)$")
+BELT = re.compile(r"^(white|blue|purple|brown|black)belt$")
+FILTERS = ("athlete", "event", "year", "gi", "weight", "belt")
 
 
 def fold(name):
@@ -63,7 +70,7 @@ class Examples:
     def count(self):
         return self.db.execute("select count(*) from ex").fetchone()[0] if self.db else 0
 
-    def find(self, q, n=6, playable_first=True, kind=""):
+    def find(self, q, n=6, playable_first=True, kind="", filters=None):
         """Examples for a question. Every name of the moves in it counts, and the move names have to match,
         so a question about the kimura doesnt come back with any old moment that says "arm"."""
         if not self.db:
@@ -84,13 +91,16 @@ class Examples:
         sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only +
                " order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
               "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only + " order by bm25(ex_fts) limit ?"
+        allowed = self.allowed(filters)
         rows, cols = [], []
         for m in (match, fallback):
             try:
-                cur = self.db.execute(sql, (m, n * 8))
+                cur = self.db.execute(sql, (m, n * (8 if allowed is None else 200)))
                 rows, cols = cur.fetchall(), [d[0] for d in cur.description]
             except sqlite3.OperationalError:
                 rows = []
+            if allowed is not None:
+                rows = [r for r in rows if r[0] in allowed]
             if rows:
                 break
         # one card per video. other good moments in the same video ride along as "more"
@@ -145,6 +155,63 @@ class Examples:
                        "url": r["url"]} for r in (dict(zip(cols, x)) for x in cur.fetchall())]
         m["outside"] = None if m["youtube"] else outside(m["video_url"])
         return m
+
+    def _clip_facts(self):
+        """For every clip: its match, year, weight class and belt. Year comes from the match date, or a year tag."""
+        if not hasattr(self, "_facts"):
+            games = {m["id"]: m for m in self._all_matches()}
+            for g in games.values():
+                g["_people"] = [fold(p) for p in sides(g) if p]
+            facts = {}
+            for xid, tags, match in (self.db.execute("select id, tags, match from ex") if self.db else []):
+                tags = (tags or "").split()
+                g = games.get(match) or {}
+                year = (g.get("date") or "")[:4] or next((t for t in tags if YEAR.match(t)), "")
+                facts[xid] = {"match": match or "", "year": year,
+                              "weight": next((t for t in tags if WEIGHT.match(t)), ""),
+                              "belt": next((t for t in tags if BELT.match(t)), "")}
+            self._facts, self._games, self._allowed = facts, games, {}
+        return self._facts, self._games
+
+    def facets(self):
+        """What the match filters can be set to, with how many clips each has."""
+        facts, games = self._clip_facts()
+        count = {k: Counter() for k in ("event", "year", "gi", "weight", "belt")}
+        for f in facts.values():
+            g = games.get(f["match"]) or {}
+            for k in count:
+                v = g.get(k) if k in ("event", "gi") else f[k]
+                if v:
+                    count[k][v] += 1
+        ranked = lambda c, least=1: [{"name": k, "clips": v} for k, v in c.most_common() if v >= least]
+        return {"event": ranked(count["event"]), "year": sorted(ranked(count["year"]), key=lambda x: x["name"], reverse=True),
+                "gi": ranked(count["gi"]), "weight": ranked(count["weight"], 5), "belt": ranked(count["belt"]),
+                "athlete": [{"name": v[0], "matches": v[1]} for v in sorted(self._people().values(), key=lambda v: -v[1])[:300]]}
+
+    def allowed(self, f):
+        """The clip ids that fit the match filters, or None when none are set. An athlete is either side of the match."""
+        want = tuple((str((f or {}).get(k) or "")).strip() for k in FILTERS)
+        if not any(want):
+            return None
+        facts, games = self._clip_facts()
+        if want not in self._allowed:
+            athlete, event, year, gi, weight, belt = want
+            fa = fold(athlete)
+            ok = set()
+            for xid, x in facts.items():
+                g = games.get(x["match"])
+                if (athlete or event or gi) and not g:
+                    continue
+                if fa and not any(fa in p for p in g["_people"]):
+                    continue
+                if (event and g["event"] != event) or (gi and g["gi"] != gi) or (year and x["year"] != year) \
+                        or (weight and x["weight"] != weight) or (belt and x["belt"] != belt):
+                    continue
+                ok.add(xid)
+            if len(self._allowed) > 64:
+                self._allowed.clear()
+            self._allowed[want] = frozenset(ok)
+        return self._allowed[want]
 
     def _people(self):
         """Every athlete name, folded, with the spelling used most and how many matches they're in."""
