@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BJJ Coach</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
 <meta name="robots" content="noindex">
 </head>
@@ -20,21 +20,25 @@
 <header><div class="wrap">
   <h1>BJJ Coach</h1>
   <span id="info"></span>
-  <select id="source" title="Which videos to look in">
-    <option value="">All videos</option>
-    <option value="mine">Instructionals</option>
-    <option value="youtube">YouTube</option>
-  </select>
-  <input id="only" placeholder="only in... (Danaher, Turtle)">
   <button id="savedBtn">Saved</button>
   <button id="newChat">New chat</button>
-  <button id="logout" title="Log out">Log out</button>
+  <button id="menuBtn" title="Filters and more" aria-expanded="false">Filter</button>
+  <div class="filters">
+    <select id="source" title="Which videos to look in">
+      <option value="">All videos</option>
+      <option value="mine">Instructionals</option>
+      <option value="youtube">YouTube</option>
+    </select>
+    <input id="only" placeholder="only in... (Danaher, Turtle)">
+    <button id="logout" title="Log out">Log out</button>
+  </div>
 </div></header>
 <div id="log"><div class="wrap" id="inner">
   <div class="home">
-    <div class="hello"><b>Ask your coach anything.</b><br>
-      It has watched 900 hours of your instructionals. Every answer comes from those videos, with numbers you can click to see the clip.
-      Ask follow ups like "what if they roll away" and it keeps up. Search just lists the matching spots without an answer, and Plan builds a playlist to study a topic in order.</div>
+    <div class="hello"><b>Ask your coach anything.</b>
+      <span class="short">Every answer comes from your instructionals, with clips you can tap to watch.</span>
+      <span class="long">It has watched 900 hours of your instructionals. Every answer comes from those videos, with numbers you can click to see the clip.
+      Ask follow ups like "what if they roll away" and it keeps up. Search just lists the matching spots without an answer, and Plan builds a playlist to study a topic in order.</span></div>
     <div class="homeLinks"><button id="compareBtn" class="link">Compare two instructors side by side</button></div>
     <div class="today"></div>
     <div class="browse"></div>
@@ -43,9 +47,11 @@
 <footer><div class="wrap">
   <form id="f">
     <textarea id="q" rows="1" placeholder="like: how do I finish the kimura when they hide their arm?" autofocus></textarea>
-    <button id="askBtn" class="primary">Ask</button>
-    <button id="searchBtn" type="button">Search</button>
-    <button id="planBtn" type="button" title="Build a study plan for this topic">Plan</button>
+    <div class="go">
+      <button id="searchBtn" type="button">Search</button>
+      <button id="planBtn" type="button" title="Build a study plan for this topic">Plan</button>
+      <button id="askBtn" class="primary">Ask</button>
+    </div>
   </form>
 </div></footer>
 <div id="player" hidden>

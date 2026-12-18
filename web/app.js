@@ -15,6 +15,13 @@ async function markWords(q) {
   catch { return wordsOf(q); }
 }
 
+// on a phone the filters and log out sit behind one button
+$('#menuBtn').onclick = () => $('#menuBtn').setAttribute('aria-expanded', document.body.classList.toggle('menuOpen'));
+const filtered = () => $('#menuBtn').classList.toggle('on', !!($('#source').value || $('#only').value.trim()));
+$('#source').addEventListener('change', filtered);
+$('#only').addEventListener('input', filtered);
+if (matchMedia('(max-width:600px)').matches) $('#q').placeholder = 'Ask about any move or position';
+
 let token = localStorage.getItem('bjj_token') || '';
 // clip id to note, for every saved clip
 let saved = new Map();
@@ -533,6 +540,7 @@ $('#newChat').onclick = () => {
 $('#only').onchange = () => showHome().catch(() => {});
 // remember which videos to look in
 $('#source').value = localStorage.getItem('source') || '';
+filtered();
 $('#source').onchange = () => { localStorage.setItem('source', $('#source').value); showHome().catch(() => {}); };
 $('#savedBtn').onclick = () => showSaved().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 $('#closePlayer').onclick = closePlayer;
