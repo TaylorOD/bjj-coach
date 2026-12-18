@@ -389,3 +389,17 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .logEntry.revisit .logTag { color:#f0b45a; border-color:#f0b45a55 }
 .failed { color:var(--ink); font-size:14px }
 .todayBody .snooze { align-self:flex-start; padding:0; font-size:13px; color:var(--soft); margin-top:4px }
+.review { padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--card); margin:8px 0 6px; display:grid; gap:8px }
+.reviewHead { display:flex; justify-content:space-between; align-items:baseline; gap:10px }
+.reviewHead b { font-size:17px }
+.reviewStats { display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px }
+.reviewStats div { display:grid; gap:2px; padding:8px 10px; border-radius:10px; background:var(--bg) }
+.reviewStats b { font-size:22px; line-height:1.1 }
+.reviewStats span { font-size:12px; color:var(--soft) }
+.reviewPart { font-weight:600; margin-top:6px }
+.reviewRow { display:grid; gap:2px; padding:6px 0; border-top:1px solid var(--line) }
+.reviewRow .link { justify-self:start; text-align:left; padding:0; font-size:15px }
+.reviewRow .failed { font-size:14px; color:var(--soft) }
+.reviewNav { display:flex; gap:8px; margin-top:4px }
+.reviewNav .chip:disabled { opacity:.4 }
+.logAll { margin-top:18px }

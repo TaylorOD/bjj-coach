@@ -33,3 +33,26 @@ def test_old_entries_fall_out_of_the_window(client):
 
 def test_log_needs_login(anon):
     assert anon.get("/api/log").status_code == 401
+
+
+def test_the_weekly_review_sums_up_the_week(client, monkeypatch):
+    import datetime
+    from tests.test_browse import tag
+    tag([(7, "turtle", "control", "hooks", 5), (8, "closed guard", "submission", "kimura", 5)])
+    store = main.state["store"]
+    now = time.time()
+    store.log("c7", "watched", at=now - 3600)
+    store.log("c7", "tried", "lost the hooks", at=now - 1800)
+    store.log("c8", "tried", "", at=now - 86400)
+    store.log("c8", "watched", at=now - 10 * 86400)  # last week
+    client.post("/api/saved", json={"clip_id": 8})
+    r = client.get("/api/review").json()
+    assert r["counts"] == {"watched": 1, "tried": 2, "revisit": 0} and r["saved"] == 1
+    assert r["days"] == len({datetime.date.fromtimestamp(t) for t in (now - 3600, now - 1800, now - 86400)})
+    assert r["positions"] == [["turtle", 2], ["closed guard", 1]]
+    assert [e["clip"]["item"] for e in r["still"]] == ["c7"] and r["still"][0]["failed"] == "lost the hooks"
+    assert [e["clip"]["item"] for e in r["went_well"]] == ["c8"]
+    assert r["any_before"] is True
+
+    last = client.get("/api/review?week=1").json()
+    assert last["counts"]["watched"] == 1 and last["still"] == [] and last["any_before"] is False
