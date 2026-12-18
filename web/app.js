@@ -470,15 +470,83 @@ async function listSources(box, out) {
   }
 }
 
-function openSource(box, src, at) {
+// YouTube's own player API, so marking a moment can read the time you're at
+let ytApiLoad;
+const ytApi = () => ytApiLoad ||= new Promise(ok => {
+  window.onYouTubeIframeAPIReady = ok;
+  document.head.append(Object.assign(document.createElement('script'), {src: 'https://www.youtube.com/iframe_api'}));
+});
+const post = (path, body) => api(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+const tenths = t => stamp(Math.floor(t)) + '.' + Math.floor((t % 1) * 10);
+
+async function openSource(box, src, at) {
   box.innerHTML = '';
   const head = div('sourceHead');
   head.innerHTML = `<b>${esc(src.title || 'YouTube video')}</b>
     <a class="open" href="https://www.youtube.com/watch?v=${encodeURIComponent(src.key)}" target="_blank" rel="noopener">YouTube</a>`;
-  const media = div('sourceMedia');
-  media.append(ytFrame({youtube: src.key, end: 0}, at || 0, false, false));
-  box.append(head, media);
+  const media = div('sourceMedia'), spot = div('');
+  media.append(spot);
+  const mark = div('marker'), list = div('momentList');
+  box.append(head, media, mark, list);
   box.scrollIntoView({block: 'start'});
+  await ytApi();
+  const p = new YT.Player(spot, {videoId: src.key, host: 'https://www.youtube-nocookie.com',
+    playerVars: {start: Math.floor(at || 0), playsinline: 1, rel: 0}});
+  const now = () => p.getCurrentTime?.() || 0;
+  // the moment being made or changed
+  let cur = {start: null, end: null, note: '', id: null}, stopAt = null;
+  setInterval(() => { if (stopAt !== null && now() >= stopAt) { p.pauseVideo(); stopAt = null; } }, 200);
+  const draw = () => {
+    const bad = cur.start !== null && cur.end !== null && cur.end <= cur.start;
+    mark.innerHTML = `<div class="markRow"><button class="markStart">Mark start</button>
+        <span class="markTime">${cur.start === null ? '--' : tenths(cur.start)}</span>
+        <button class="nudge" data-k="start" data-d="-1">-1s</button><button class="nudge" data-k="start" data-d="1">+1s</button></div>
+      <div class="markRow"><button class="markEnd">Mark end</button>
+        <span class="markTime">${cur.end === null ? '--' : tenths(cur.end)}</span>
+        <button class="nudge" data-k="end" data-d="-1">-1s</button><button class="nudge" data-k="end" data-d="1">+1s</button></div>
+      ${bad ? '<div class="err">the end has to come after the start</div>' : ''}
+      <textarea class="momentNote" rows="2" placeholder="what happens here, like: foot sweep off the underhook">${esc(cur.note)}</textarea>
+      <div class="actions"><button class="preview"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>Preview</button>
+        <button class="primary saveMoment"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>${cur.id ? 'Save changes' : 'Save moment'}</button>
+        ${cur.id || cur.start !== null ? '<button class="link cancel">Cancel</button>' : ''}</div>`;
+    mark.querySelector('.markStart').onclick = () => { cur.start = Math.round(now() * 10) / 10; draw(); };
+    mark.querySelector('.markEnd').onclick = () => { cur.end = Math.round(now() * 10) / 10; draw(); };
+    mark.querySelectorAll('.nudge').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      cur[k] = Math.max(0, Math.round(((cur[k] ?? now()) + +b.dataset.d) * 10) / 10);
+      p.seekTo(cur[k], true);
+      draw();
+    });
+    const note = mark.querySelector('.momentNote');
+    note.oninput = () => cur.note = note.value;
+    mark.querySelector('.preview').onclick = () => { p.seekTo(cur.start, true); p.playVideo(); stopAt = cur.end; };
+    mark.querySelector('.cancel')?.addEventListener('click', () => { cur = {start: null, end: null, note: '', id: null}; draw(); });
+    mark.querySelector('.saveMoment').onclick = async () => {
+      try {
+        const body = {start: cur.start, end: cur.end, note: cur.note};
+        await (cur.id ? post('/api/moments/' + cur.id, body) : post(`/api/sources/${src.id}/moments`, body));
+        cur = {start: null, end: null, note: '', id: null};
+        draw(); drawList();
+      } catch (x) { mark.append(div('err', x.message)); }
+    };
+  };
+  const drawList = async () => {
+    const full = await (await api('/api/sources/' + src.id)).json();
+    list.innerHTML = '';
+    if (!full.moments.length) { list.append(div('note', 'No moments yet. Play it, then mark where something happens.')); return; }
+    list.append(div('note', full.moments.length + (full.moments.length === 1 ? ' moment' : ' moments')));
+    for (const m of full.moments) {
+      const row = div('momentRow');
+      row.innerHTML = `<button class="link go">${tenths(m.start)} to ${tenths(m.end)}</button>
+        <span class="momentText">${esc(m.note || 'no note')}</span>
+        <button class="link edit">Edit</button><button class="link del">Delete</button>`;
+      row.querySelector('.go').onclick = () => { p.seekTo(m.start, true); p.playVideo(); stopAt = m.end; };
+      row.querySelector('.edit').onclick = () => { cur = {...m}; p.seekTo(m.start, true); draw(); mark.scrollIntoView({block: 'center'}); };
+      row.querySelector('.del').onclick = async () => { await post('/api/moments/' + m.id + '/delete'); drawList(); };
+      list.append(row);
+    }
+  };
+  draw(); drawList();
 }
 
 document.addEventListener('click', e => {
