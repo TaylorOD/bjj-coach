@@ -1668,7 +1668,7 @@ $('#loginForm').onsubmit = async e => {
   }
 };
 
-// light or dark, or follow the device until you pick one. kept on this device only
+// light or dark. it starts out matching the device, and once you flip it that sticks on this device
 const deviceDark = matchMedia('(prefers-color-scheme: dark)');
 function setTheme(t) {
   if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
@@ -1678,10 +1678,8 @@ function setTheme(t) {
 function showTheme() {
   const t = document.documentElement.dataset.theme;
   $('#themeSwitch').setAttribute('aria-checked', String(t ? t === 'dark' : deviceDark.matches));
-  $('#system').hidden = !t;
 }
 $('#themeSwitch').onclick = () => setTheme($('#themeSwitch').getAttribute('aria-checked') === 'true' ? 'light' : 'dark');
-$('#system').onclick = () => setTheme('');
 deviceDark.addEventListener('change', showTheme);
 showTheme();
 
