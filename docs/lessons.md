@@ -28,3 +28,11 @@ One local worker handles the queue. On Windows it asks the PC to stay awake duri
 Progress goes to `lesson-progress.jsonl` under BJJ_DATA. To pause after the current video, create a file named `pause-lessons` there. Remove that file and run the same command to resume. The script also stops after five consecutive errors. Check the log and local Ollama before restarting. A reboot requires a restart of the command.
 
 Each successful video commits separately to `lessons.sqlite`. Keep the database and log private. Check the results before copying the database to the NAS.
+
+## Use the competition tags on lessons
+
+Run `python -m scripts.lesson_tags` with the local vocabulary in `BJJ_DATA/outlierdb/tags.txt`. Each line has a tag and a clip count separated by a tab. Use `--follow` while the chapter queue is running to scan new chapters every three minutes and once more when the queue stops.
+
+The scan runs on the CPU. It checks words and move aliases in the speech, then ranks them by the chapter title, description, original tags and repeated mentions. It keeps up to six matches with the phrase that supported each one. A mention can still be a comparison or a defense. Unclassified chapters keep their original search terms.
+
+Copy `lesson-tags.sqlite` alongside the matching `lessons.sqlite` after the scan. Coach can use the original chapters without that file. Both files and the tag list stay outside git.
