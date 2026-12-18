@@ -842,6 +842,24 @@ function logButton(host, item, after) {
 
 // which techniques show up together in the match clips. counts by clip and by match, each one opens its clips.
 // the library is highlights, so no win rates
+// chapters of my instructionals tagged with the move, so the teaching sits next to what happens in matches
+function taughtList(r) {
+  const box = div('taught');
+  const head = div('taughtHead');
+  head.innerHTML = `Taught in my instructionals <span class="note">${r.lessons} chapters, the best one from each video</span>`;
+  box.append(head);
+  // my folders have Copy 1 and Watched in them, which isnt part of the course name
+  const course = c => (c.course || '').split(' / ').filter(p => !/^(copy \d+|watched)$/i.test(p.trim())).join(' / ');
+  for (const c of r.taught) {
+    const row = div('taughtRow');
+    row.innerHTML = `<button class="link">${esc(c.title)}</button>
+      <span class="note">${esc(course(c))}${course(c) ? ', ' : ''}${esc(c.video)} at ${stamp(c.start)}</span>`;
+    row.querySelector('button').onclick = () => play(c);
+    box.append(row);
+  }
+  return box;
+}
+
 async function showTogether(start) {
   const bot = add(div('bot together'));
   bot.append(div('sectionHead', 'Techniques together'));
@@ -873,6 +891,7 @@ async function showTogether(start) {
       ${r.also.length ? `<div class="note">Also tagged as ${esc(r.also.join(', '))}, so those are left out below</div>` : ''}
       <div class="note">How often each one shows up with it. Same clip means both are in one clip. Same match means both happen somewhere in the match. These are highlights, so there are no win rates.</div>`;
     out.append(head);
+    if (r.taught?.length) out.append(taughtList(r));
     for (const w of r.with) {
       const row = div('togetherRow');
       row.innerHTML = `<button class="link name">${esc(w.move)}</button>
