@@ -18,3 +18,13 @@ Coach can cite chapters that have supporting transcript lines. Rebuild any older
 For competition questions the coach can search outlierdb/examples.sqlite too. Try asking how an instructor teaches a move and where they used it in competition. Only playable YouTube matches are included. A name in the match title by itself is not enough when searching for the athlete doing the move. Generic notes like "the top player" can be missed. The notes describe attempts too, so check the outcome in the video.
 
 The local chapter builder uses Ollama. When the app answers a question, relevant speech and match notes go to the same model configured for Coach chat.
+
+## Process the library
+
+Run `python -m scripts.batch_lessons` from the repo root with BJJ_DATA set. Use `--limit 3` for a small run or `--first "Body Lock"` to put matching filenames first.
+
+One local worker handles the queue. On Windows it asks the PC to stay awake during the run. The screen can still turn off. The script skips YouTube and videos already saved with speech. It tries smaller groups of lines when the model returns invalid chapter numbers. A partial video only covers the speech we have.
+
+Progress goes to `lesson-progress.jsonl` under BJJ_DATA. To pause after the current video, create a file named `pause-lessons` there. Remove that file and run the same command to resume. The script also stops after five consecutive errors. Check the log and local Ollama before restarting. A reboot requires a restart of the command.
+
+Each successful video commits separately to `lessons.sqlite`. Keep the database and log private. Check the results before copying the database to the NAS.
