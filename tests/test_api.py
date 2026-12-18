@@ -61,3 +61,8 @@ def test_from_source(index):
 def test_search_source_is_checked(client):
     assert client.get("/api/search", params={"q": "turtle", "source": "tiktok"}).status_code == 422
     assert client.get("/api/search", params={"q": "turtle", "source": "mine"}).status_code == 200
+
+
+def test_page_is_never_stale(client):
+    for path in ("/", "/app.js", "/style.css"):
+        assert client.get(path).headers["cache-control"] == "no-cache"
