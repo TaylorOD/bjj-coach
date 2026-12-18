@@ -52,7 +52,32 @@ def local_model(lines):
 PREVIEW = re.compile(r"^(?:introduction to|overview of|history of|course outline|preview of)\b", re.I)
 
 
-def chapters(lines, predict=local_model):
+def predict_batch(batch, predict, retries):
+    """Smaller requests can recover malformed ranges without discarding good batches."""
+    try:
+        parts = predict("\n".join(batch))
+        previous = 0
+        for part in parts:
+            first, last = part["first"], part["last"]
+            if type(first) is not int or type(last) is not int or not previous < first <= last <= len(batch):
+                raise ValueError("Invalid or overlapping line numbers")
+            previous = last
+            tags = part["tags"]
+            if not isinstance(tags, list) or not 1 <= len(tags) <= 4 or not all(
+                    isinstance(v, str) and v.strip() for v in [part["title"], part["description"], *tags]):
+                raise ValueError("Missing chapter details")
+        return parts
+    except (ValueError, KeyError, TypeError):
+        if retries <= 0 or len(batch) < 2:
+            raise
+        mid = len(batch) // 2
+        left = predict_batch(batch[:mid], predict, retries - 1)
+        right = [f"{i}. {row.partition('. ')[2]}" for i, row in enumerate(batch[mid:], 1)]
+        return left + [dict(p, first=p["first"] + mid, last=p["last"] + mid)
+                       for p in predict_batch(right, predict, retries - 1)]
+
+
+def chapters(lines, predict=local_model, retries=0):
     """Revisit the last topic with more context when a batch cuts through it."""
     offset = 0
     while offset < len(lines):
@@ -66,17 +91,7 @@ def chapters(lines, predict=local_model):
                 break
             batch.append(row)
             size += len(row)
-        parts = predict("\n".join(batch))
-        previous = 0
-        for part in parts:
-            first, last = part["first"], part["last"]
-            if type(first) is not int or type(last) is not int or not previous < first <= last <= len(batch):
-                raise ValueError("Invalid or overlapping line numbers")
-            previous = last
-            tags = part["tags"]
-            if not isinstance(tags, list) or not 1 <= len(tags) <= 4 or not all(
-                    isinstance(v, str) and v.strip() for v in [part["title"], part["description"], *tags]):
-                raise ValueError("Missing chapter details")
+        parts = predict_batch(batch, predict, retries)
         advance = len(batch)
         if offset + advance < len(lines) and parts and parts[-1]["last"] == advance and parts[-1]["first"] > 1:
             advance = parts.pop()["first"] - 1
@@ -91,7 +106,7 @@ def chapters(lines, predict=local_model):
         offset += advance
 
 
-def build(db, root, path, predict=local_model):
+def build(db, root, path, predict=local_model, retries=0):
     rel = path.resolve().relative_to(root.resolve())
     if rel.parts[0].casefold() == "youtube" or rel.suffix != ".txt":
         raise ValueError("Choose an owned transcript under transcripts")
@@ -101,7 +116,7 @@ def build(db, root, path, predict=local_model):
         raise ValueError("No usable transcript")
     rows = []
     evidence = []
-    for start, end, title, description, tags in chapters(lines, predict):
+    for start, end, title, description, tags in chapters(lines, predict, retries):
         if rows and start < rows[-1][3]:
             raise ValueError("Overlapping chapter times")
         key = hashlib.sha256(f"{video}\n{start}".encode()).hexdigest()
