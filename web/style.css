@@ -318,3 +318,7 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .likeList { min-width:0 }
 .likeText .note { font-size:12px }
 .likeText { flex:1 }
+.watchOn { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin:8px 0 2px; font-size:14px; grid-column:1 / -1 }
+.watchOn a { color:var(--accent); font-weight:600 }
+.watchOn span { color:var(--soft); font-size:13px }
+.watchOn .paid { font-style:italic }

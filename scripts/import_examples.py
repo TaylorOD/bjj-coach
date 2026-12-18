@@ -139,7 +139,7 @@ LOG = """
     create table if not exists import_log (import integer, tbl text, id text, before text);
     create table if not exists review (import integer, clip text, old text, new text);
 """
-EX_COLS = ("id", "kind", "title", "who", "tags", "description", "youtube", "start", "end", "url", "match")
+EX_COLS = ("id", "kind", "title", "who", "tags", "description", "youtube", "start", "end", "url", "match", "video")
 M_COLS = ("id", "title", "player1", "player2", "event", "date", "sport", "gi", "result", "video_url", "youtube", "url")
 
 
@@ -149,7 +149,8 @@ def ex_row(m, c):
     return {"id": c["id"], "kind": "sequence" if match else "resource", "title": r["title"],
             "who": r["title"] if match else (m.get("instructor") or ""), "tags": r["tags"],
             "description": r["description"], "youtube": r["youtube"], "start": r["start"], "end": r["end"],
-            "url": c.get("url") or m.get("url"), "match": (m.get("id") or m.get("title")) if match else None}
+            "url": c.get("url") or m.get("url"), "match": (m.get("id") or m.get("title")) if match else None,
+            "video": m.get("videoURL") or ""}
 
 
 def match_row(m, old=None):
