@@ -351,3 +351,6 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .exchange .stepNow b { color:var(--ink) }
 .exchange .stepSide { grid-column:1 / -1; font-size:13px }
 .exchange .chip:disabled { opacity:.4 }
+.planPart { margin:14px 0 6px }
+.stepBody .swap { justify-self:start; font-size:13px; padding:0; margin-top:2px }
+.drill { display:grid; gap:4px; margin-top:14px; padding:12px 14px; border-radius:14px; background:var(--me); font-size:15px }

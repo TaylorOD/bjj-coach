@@ -49,3 +49,35 @@ def test_plan_error_when_the_model_picks_nothing(client):
 
 def test_plans_need_login(anon):
     assert anon.post("/api/plans", json={"topic": "x"}).status_code == 401
+
+
+class FakeEvidence:
+    def matches(self, query, athlete="", source="", limit=5):
+        return [{"id": f"x{i}", "example": True, "video": f"A{i} vs B{i}", "text": f"back take number {i}",
+                 "youtube": "CCCCCCCCCCC", "type": "youtube", "start": 10 * i, "end": 10 * i + 20, "course": "In competition"}
+                for i in range(limit)][:5]
+
+
+def test_plan_has_live_examples_a_drill_and_swaps(client):
+    main.state["coach"].client = FakeClient([
+        {"title": "Turtle", "searches": ["hooks in from turtle"]},
+        {"title": "Back from turtle", "steps": [{"clip": 1, "title": "Hooks in", "why": "the entry"}],
+         "drill": "Partner on turtle, you get both hooks in. Five each side, light resistance."},
+    ])
+    main.state["coach"].evidence = FakeEvidence()
+    try:
+        out = events(client.post("/api/plans", json={"topic": "back takes from turtle"}))
+    finally:
+        main.state["coach"].evidence = None
+    p = next(e["plan"] for e in out if "plan" in e)
+    assert [s.get("example", False) for s in p["steps"]] == [False, True, True, True]
+    assert p["drill"].startswith("Partner on turtle") and p["spares"] == {"lesson": 0, "example": 2}
+
+    swapped = client.post(f"/api/plans/{p['id']}/steps/2/swap").json()
+    assert [s["id"] for s in swapped["steps"]] == [7, "x0", "x3", "x2"] and swapped["spares"]["example"] == 1
+    again = client.get(f"/api/plans/{p['id']}").json()
+    assert [s["id"] for s in again["steps"]] == [7, "x0", "x3", "x2"] and again["drill"]
+    assert client.post(f"/api/plans/{p['id']}/steps/0/swap").status_code == 409  # no other lessons
+    assert client.post(f"/api/plans/{p['id']}/steps/9/swap").status_code == 404
+    client.post(f"/api/plans/{p['id']}/steps/1/swap")
+    assert client.post(f"/api/plans/{p['id']}/steps/1/swap").status_code == 409

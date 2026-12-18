@@ -1031,7 +1031,7 @@ document.addEventListener('click', e => {
 const HOME = $('#inner').innerHTML;
 
 // a study plan: the clips in order, each with why it's there, and Play all to go through them
-function renderPlan(box, plan) {
+function renderPlan(box, plan, replace) {
   const d = div('plan');
   const mins = Math.round(plan.steps.reduce((t, s) => t + s.end - s.start, 0) / 60);
   const head = div('planHead');
@@ -1041,15 +1041,31 @@ function renderPlan(box, plan) {
   head.append(all);
   d.append(head);
   plan.steps.forEach((st, i) => {
+    if (st.example && !plan.steps[i - 1]?.example) d.append(div('note sectionHead planPart', 'Live examples'));
     const row = div('step'), img = thumbImg(st);
     img.onclick = () => { queue = {steps: plan.steps, i}; playStep(i); };
     row.append(div('stepN', String(i + 1)), img);
     const body = div('stepBody');
-    body.innerHTML = `<b>${esc(st.title)}</b><div>${esc(st.why)}</div><div class="note">${esc(st.course)}, ${stamp(st.start)}</div>`;
+    body.innerHTML = `<b>${esc(st.title)}</b><div>${esc(st.why)}</div>
+      <div class="note">${esc(st.example ? (st.game ? matchLine(st.game) + ', ' : '') + stamp(st.start) : st.course + ', ' + stamp(st.start))}</div>`;
+    if (plan.id) {
+      const swap = Object.assign(document.createElement('button'), {className: 'link swap', textContent: 'Swap'});
+      swap.onclick = async () => {
+        swap.disabled = true;
+        try { renderPlan(box, await (await api(`/api/plans/${plan.id}/steps/${i}/swap`, {method: 'POST'})).json(), d); }
+        catch (x) { swap.replaceWith(div('note', x.message)); }
+      };
+      body.append(swap);
+    }
     row.append(body);
     d.append(row);
   });
-  box.append(d);
+  if (plan.drill) {
+    const drill = div('drill');
+    drill.innerHTML = `<span class="exKind">Drill</span><div>${esc(plan.drill)}</div>`;
+    d.append(drill);
+  }
+  if (replace) replace.replaceWith(d); else box.append(d);
 }
 
 async function makePlan(q) {
