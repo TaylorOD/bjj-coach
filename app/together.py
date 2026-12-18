@@ -3,21 +3,44 @@ that have both somewhere in them. Every count links to the clips behind it.
 
 The library is highlights, so these are only how often things show up together. No win rates.
 """
+import re
 import threading
 from collections import Counter
 from functools import lru_cache
 
 from .like import moves
-from .pair import from_tags, real, squashed
+from .pair import GENERIC, real, squashed
 from .terms import norm, terms
 
 SAME = 0.85  # share this much of their clips and two names are really one move
 
 
+# tags that say who, where, when or what kind of video, not what happened
+NOT_MOVES = {"technique", "concept", "sequence", "female", "male", "kids", "points", "strategy", "coaching", "training",
+             "drill", "mindset", "game", "fundamentals", "beginner", "injury", "cardio", "warmup", "absolutedivision",
+             "openweight", "penalty", "advantage", "stallcall", "nearfall", "exclusivevideo", "skilldevelopment",
+             "positionalsparring", "rollingreview", "scrimmagewrestling", "mma", "nogi", "gi", "wrestling", "pinning",
+             "limiinstructional", "dilemma", "destabilization", "maintenance", "defensetooffense", "connection", "exposure", "framing", "riskmanagement", "pacing", "sizediscrepancy", "movement", "club", "navy",
+             "ufcbjj", "cji", "cjigilestrials", "thugtrials", "combatjiujitsu", "ebi", "bjjstars", "onechampionship",
+             "ncaa", "adccworlds", "adccwestcoasttrials", "adcceastcoasttrials", "adcceuropeantrials",
+             "adccasiaoceaniatrials", "ibjjfworlds", "ibjjfpans", "ibjjfeuropeans", "wno", "pgf", "aiga", "a1", "a2"}
+NOT_MOVE_SHAPES = re.compile(r"^(\d+|\d+kg|.*weight|.*belt)$")
+
+
+def squash(text):
+    return re.sub(r"[^a-z0-9]", "", (text or "").lower())
+
+
 @lru_cache(maxsize=None)
 def tag_moves(tag):
-    found, _ = from_tags([tag])
-    return tuple(real(found))
+    """What a tag counts as. A tag we know another name for joins that name, like #kimuratrap and kimura trap.
+    Every other technique tag counts as itself."""
+    kind, name = squashed().get(tag, (None, None))
+    if kind == "move":
+        return tuple(real(moves(name)) or ([name] if norm(name) not in GENERIC else []))
+    if kind == "position" or tag in NOT_MOVES or NOT_MOVE_SHAPES.match(tag) or norm(tag) in GENERIC:
+        return ()
+    return ("#" + tag,)
 
 
 class Together:
@@ -33,8 +56,13 @@ class Together:
             self.clip_moves, self.clip_match = {}, {}
             self.by_move, self.match_moves = {}, {}
             db = self.examples.db
+            # events and athletes are tags too, but theyre who and where, not what happened
+            skip = set()
+            has = db and db.execute("select 1 from sqlite_master where name='matches'").fetchone()
+            for row in (db.execute("select event, player1, player2 from matches").fetchall() if has else []):
+                skip |= {squash(v) for v in row if v}
             for xid, tags, match in (db.execute("select id, tags, match from ex").fetchall() if db else []):
-                ms = {m for t in (tags or "").split() for m in tag_moves(t)}
+                ms = {m for t in (tags or "").split() if t not in skip for m in tag_moves(t)}
                 if not ms:
                     continue
                 self.clip_moves[xid] = ms
@@ -49,6 +77,8 @@ class Together:
         """The move someone typed, as the library names it. Hashtag style works too."""
         self._build()
         q = (q or "").strip().lstrip("#")
+        if "#" + squash(q) in self.by_move:
+            return "#" + squash(q)
         found = real(sorted(moves(q), key=len, reverse=True))
         for m in found:
             if m in self.by_move:

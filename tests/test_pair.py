@@ -47,3 +47,10 @@ def test_same_position_comes_first():
     got = in_competition(Clip(), Tags(("half guard", "submission", "kimura from half guard", 5)), SomeMatches(), 7)
     assert [h["id"] for h in got["items"]] == ["x2", "x1"]
     assert got["items"][0]["why"] == "same move, same position" and "missing" not in got
+
+
+def test_tags_that_run_a_move_into_what_you_do_with_it():
+    from app.pair import from_tags
+    found, where = from_tags("saddleentry rncsubmission slx".split())
+    assert {"inside sankaku", "rear naked choke", "single leg x"} <= set(found)
+    assert from_tags(["halfguardpass"])[1] == "half guard"

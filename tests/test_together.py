@@ -62,3 +62,24 @@ def test_the_routes(client, tmp_path):
         assert client.get("/api/together/clips?a=kimura&b=nope").status_code == 404
     finally:
         main.state.pop("together")
+
+
+def test_any_technique_tag_counts_not_just_names_we_know(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    db = sqlite3.connect(d / "examples.sqlite")
+    db.execute("create table ex (id text primary key, kind text, title text, who text, tags text, description text, "
+               "youtube text, start integer, end integer, url text, match text, video text)")
+    db.execute("create table matches (id text, title text, player1 text, player2 text, event text, date text, "
+               "sport text, gi text, result text, video_url text, youtube text, url text)")
+    db.execute("insert into matches values ('m1', 't', 'Gordon Ryan', 'Nicky Rod', 'ADCC', '', '', '', '', '', '', '')")
+    rows = [("b1", "kneeshieldpass rnc adcc gordonryan 2024 66kg blackbelt submission", "m1"),
+            ("b2", "kneeshieldpass rnc female", "m1")]
+    db.executemany("insert into ex values (?, 'sequence', 't', '', ?, 'note', 'AAAAAAAAAAA', 10, 30, 'u', ?, '')",
+                   [(i, t, m) for i, t, m in rows])
+    db.commit()
+    t = Together(Examples(tmp_path))
+    assert t.name("knee shield pass") == "#kneeshieldpass"
+    assert t.name("rnc") == "rear naked choke"
+    s = t.summary("rear naked choke")
+    assert [r["move"] for r in s["with"]] + s["also"] == ["#kneeshieldpass"]

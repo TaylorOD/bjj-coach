@@ -34,16 +34,32 @@ def squashed():
     out = {p.replace(" ", ""): ("position", p) for p in WHERE}
     for names in terms().moves.values():
         for n in map(norm, names):
-            if len(n) > 3:
+            if len(n.replace(" ", "")) >= 3:
                 out.setdefault(n.replace(" ", ""), ("move", n))
     return out
+
+
+@lru_cache(maxsize=4096)
+def inside(tag):
+    """A tag that runs a move into what you do with it, like #halfguardpass or #saddleentry. The longest
+    name hiding at its start, if it leaves only a word like pass or entry behind."""
+    hit = squashed().get(tag)
+    if hit:
+        return hit
+    for end in ENDS:
+        if tag.endswith(end) and len(tag) > len(end) + 2:
+            return squashed().get(tag[: -len(end)], (None, None))
+    return None, None
+
+
+ENDS = ["retention", "submission", "maintenance", "escape", "entry", "pass", "sweep", "defense", "finish"]
 
 
 def from_tags(tags):
     """The moves and the position hiding in a list of hashtags."""
     found, where = [], ""
     for t in tags:
-        kind, name = squashed().get(t, (None, None))
+        kind, name = inside(t)
         if kind == "position" and not where:
             where = name
         elif kind == "move":
