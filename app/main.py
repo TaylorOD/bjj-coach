@@ -29,6 +29,7 @@ from .plans import make_plan
 from .store import Store
 from .moments import MATCH_FIELDS, POSITIONS, Moments, parse_youtube
 from .like import like_clip, like_example
+from .pair import in_competition, teach_me
 
 state = {}
 
@@ -274,6 +275,21 @@ def more_like(clip_id: str, source: str = Query("", pattern=SOURCE)):
         if not clip_id.isdigit():
             raise KeyError(clip_id)
         return like_clip(index(), state["tags"], int(clip_id), source)
+    except KeyError:
+        raise HTTPException(404, "no clip with that id")
+
+
+@app.get("/api/pair/{clip_id}", dependencies=[Depends(logged_in)])
+def pair(clip_id: str, source: str = Query("", pattern=SOURCE)):
+    """The other side of a clip. A lesson gets the same move in competition, a match moment (x id) gets
+    lessons that teach it. Says so when there's nothing on the other side."""
+    evidence = getattr(state.get("coach"), "evidence", None)
+    try:
+        if clip_id.startswith("x"):
+            return teach_me(index(), state["tags"], evidence, state["examples"], clip_id[1:], source)
+        if not clip_id.isdigit():
+            raise KeyError(clip_id)
+        return in_competition(index(), state["tags"], evidence, int(clip_id))
     except KeyError:
         raise HTTPException(404, "no clip with that id")
 
