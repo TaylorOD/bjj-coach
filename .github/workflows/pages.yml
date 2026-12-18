@@ -1,5 +1,5 @@
 name: pages
-# taylordorsett.com/bjj_coach/ just sends you to the coach on the NAS. The coach only answers
+# taylordorsett.com/bjj-coach/ just sends you to the coach on the NAS. The coach only answers
 # on my tailnet, and a public page calling a tailnet address gets blocked by chrome, so its a redirect
 on:
   push:
