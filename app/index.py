@@ -10,6 +10,9 @@ import numpy as np
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 LINE = re.compile(r"^\[(\d+):(\d\d):(\d\d) to (\d+):(\d\d):(\d\d)\] (.*)$")
 WORD = re.compile(r"[A-Za-z0-9']+")
+# words too common to say anything about whether the library covers a move
+COMMON = {"what", "when", "where", "which", "with", "from", "that", "this", "them", "they", "their", "have", "does",
+          "into", "your", "about", "show", "find", "best", "good", "teach", "teaches", "explain", "versus"}
 VIDEO_EXT = re.compile(r"\.(mp4|mkv|avi|mov|m4v|wmv|webm|ts|mpg|mpeg|flv)$", re.I)
 # public videos keep their YouTube link as the source and play on YouTube
 YOUTUBE = re.compile(r"^https://www\.youtube\.com/watch\?v=([\w-]{11})$")
@@ -185,6 +188,18 @@ class Index:
     def clip_video(self, cid):
         """Which video a window is from, without a trip to the database."""
         return int(self.chunk_video[cid])
+
+    def missing_words(self, q):
+        """Words in the query that no transcript or title ever uses, like a move named after the library was made."""
+        out = []
+        for w in dict.fromkeys(x.lower() for x in WORD.findall(q)):
+            if len(w) < 4 or w in COMMON:
+                continue
+            with self.lock:
+                found = self.db.execute("select 1 from fts where fts match ? limit 1", ('"' + w + '"',)).fetchone()
+            if not found and not any(w in rel.lower() for rel, *_ in self.videos.values()):
+                out.append(w)
+        return out
 
     def context(self, cid, before=90, after=150):
         """The transcript lines around a window, each with its own time."""
