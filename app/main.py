@@ -21,6 +21,7 @@ from .terms import terms
 from .index import Index
 from .browse import Tags, added, browse, whats_new
 from .examples import Examples
+from .evidence import Evidence
 from .daily import daily
 from .plans import make_plan
 from .store import Store
@@ -48,7 +49,8 @@ async def lifespan(app):
     if "coach" not in state:
         from openai import OpenAI
         client = OpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY, timeout=120)
-        state["coach"] = Coach(state["index"], client, config.LLM_MODEL, config.LLM_EXTRA)
+        state["coach"] = Coach(state["index"], client, config.LLM_MODEL, config.LLM_EXTRA,
+                               evidence=Evidence(config.DATA_DIR, state["index"], state["examples"]))
     yield
 
 

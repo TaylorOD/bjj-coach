@@ -221,9 +221,16 @@ function clipCards(hits, words, numbered) {
       <textarea class="noteIn" rows="1" placeholder="add a note, like: try this tuesday" hidden></textarea>
       <div class="ctx" hidden></div></div>`;
     d.prepend(thumbImg(h));
-    saveControls(d, h);
     d.querySelector('.play').onclick = () => play(h);
-    d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
+    if (h.example || h.lesson) {
+      // These ids live outside the transcript window store.
+      d.querySelector('.save').remove();
+      d.querySelector('.more').remove();
+      if (h.chapter) d.querySelector('.video').textContent = h.chapter;
+    } else {
+      saveControls(d, h);
+      d.querySelector('.more').onclick = () => context(h, d.querySelector('.ctx'), words);
+    }
     box.append(d);
   });
   return box;
@@ -741,6 +748,7 @@ function renderAnswer(text, hits) {
 
 function describeStep(e) {
   const a = e.args || {};
+  if (e.tool === 'search_matches') return 'checked competition footage' + (a.athlete ? ' for ' + a.athlete : '');
   if (e.tool === 'search_clips') return 'searched for ' + (a.query || '') + (a.instructor ? ' in ' + a.instructor : '');
   if (e.tool === 'read_more') return 'read more of clip ' + a.clip;
   if (e.tool === 'list_courses') return 'looked at the courses' + (a.instructor ? ' for ' + a.instructor : '');
@@ -763,15 +771,31 @@ async function lines(r, fn) {
   }
 }
 
+function watchList(bot, hits) {
+  for (const [label, include] of [['Lesson', h => h.lesson], ['In competition', h => h.example]]) {
+    const group = div('watchList');
+    hits.forEach((hit, i) => {
+      if (!include(hit)) return;
+      const btn = document.createElement('button');
+      btn.append(div('num', String(i + 1)), div('watchTitle', hit.chapter || hit.video),
+        div('watchTime', '▶ ' + stamp(hit.start)));
+      btn.onclick = () => play(hit);
+      group.append(btn);
+    });
+    if (group.childElementCount) bot.append(div('exHead', label), group);
+  }
+}
+
 async function ask(q) {
   add(div('me', q));
   const bot = add(div('bot'));
   const steps = div('steps'), box = div('answer', 'thinking...');
   bot.append(steps, box);
-  let text = '', hits = [], failed = false;
+  let text = '', hits = [], failed = false, checkedMatches = false;
   const r = await api('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({q, history, only: $('#only').value.trim(), source: $('#source').value})});
   await lines(r, e => {
+    if (e.tool === 'search_matches') checkedMatches = true;
     if (e.tool) { steps.append(div('', describeStep(e))); text = ''; box.textContent = 'thinking...'; }
     if (e.clips) hits = e.clips;
     if (e.text) { text += e.text; box.innerHTML = renderAnswer(text, hits); }
@@ -780,12 +804,15 @@ async function ask(q) {
   });
   if (!hits.length) return;
   const words = await markWords(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
+  watchList(bot, hits);
   await myMoments(bot, q);
   const clips = clipsSection(bot, hits, words);
-  examples(bot, q);
+  if (!checkedMatches && $('#source').value !== 'mine') examples(bot, q);
   box.onclick = e => {
     const c = e.target.closest('.cite');
     if (!c) return;
+    const hit = hits[+c.dataset.n - 1];
+    if (hit.lesson || hit.example) return play(hit);
     clips.open();
     const card = clips.cards.querySelector(`[data-n="${c.dataset.n}"]`);
     $('#log').scrollTop += card.getBoundingClientRect().top - $('#log').getBoundingClientRect().top - 16;

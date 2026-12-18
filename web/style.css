@@ -288,3 +288,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .matchForm label { display:grid; gap:4px; font-size:13px; color:var(--soft) }
 .matchForm input, .matchForm select { font-size:16px; min-width:0; padding:9px 12px }
 .matchForm .actions { grid-column:1/-1; display:flex; gap:10px; align-items:center }
+.watchList { display:grid; gap:6px; margin:6px 0 16px }
+.watchList button { display:flex; align-items:center; width:100%; min-height:46px; padding:10px 12px; gap:10px; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:12px; white-space:normal }
+.watchList button:hover { border-color:var(--accent) }
+.watchTitle { flex:1; overflow-wrap:anywhere; font-size:14px }
+.watchTime { font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--accent) }
