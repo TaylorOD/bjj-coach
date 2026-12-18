@@ -40,13 +40,44 @@ def tag_words(tags):
 
 SCHEMA = """
     create table ex (id text primary key, kind text, title text, who text, tags text, description text,
-                     youtube text, start integer, end integer, url text);
+                     youtube text, start integer, end integer, url text, match text);
     create virtual table ex_fts using fts5(title, who, tags, words, description, content='');
+    create table matches (id text primary key, title text, player1 text, player2 text, event text, date text,
+                          sport text, gi text, result text, video_url text, youtube text, url text);
+    create index ex_match on ex(match);
+    create index matches_youtube on matches(youtube);
 """
+
+# events that show up as hashtags on a match's clips or in the video link
+EVENTS = {"adcc": "ADCC", "ibjjf": "IBJJF", "pgf": "PGF", "wno": "Who's Number One", "polaris": "Polaris",
+          "cji": "Craig Jones Invitational", "ebi": "EBI", "fpi": "Fight Pass Invitational", "ncaa": "NCAA",
+          "uww": "UWW", "olympics": "Olympics", "worlds": "Worlds", "pans": "Pans", "euros": "Europeans",
+          "quintet": "Quintet", "kasai": "Kasai", "f2w": "Fight to Win", "grappling industries": "Grappling Industries"}
+GI = {"Gi BJJ": "gi", "No Gi BJJ": "no gi"}
+
+
+def event_of(tags, url):
+    words = set(tags) | set(re.findall(r"[a-z0-9]+", (url or "").lower()))
+    for key, name in EVENTS.items():
+        if key in words or (" " in key and key.replace(" ", "-") in (url or "").lower()):
+            return name
+    return ""
+
+
+def add_match(db, m):
+    """Both athletes, event, date, sport and gi or no gi. Whatever the export doesnt say stays blank,
+    and the result is never in it, so it starts blank too."""
+    tags = {t for c in m.get("clips") or [] for t in c.get("hashtags") or []}
+    yt = m.get("videoId") or "" if "youtu" in (m.get("videoURL") or "") else ""
+    db.execute("insert or ignore into matches values (?,?,?,?,?,?,?,?,?,?,?,?)",
+               (m.get("id") or m["title"], m["title"], m.get("player1") or "", m.get("player2") or "",
+                event_of(tags, m.get("videoURL")), (m.get("date") or "")[:10], m.get("sport") or "",
+                GI.get(m.get("sport"), ""), "", m.get("videoURL") or "", yt, m.get("url") or ""))
 
 
 def add(db, row, tags):
-    db.execute("insert or ignore into ex values (?,?,?,?,?,?,?,?,?,?)", row)
+    row = tuple(row) + (None,) * (11 - len(row))
+    db.execute("insert or ignore into ex values (?,?,?,?,?,?,?,?,?,?,?)", row)
     if db.execute("select changes()").fetchone()[0]:
         db.execute("insert into ex_fts (rowid, title, who, tags, words, description) values (last_insert_rowid(),?,?,?,?,?)",
                    (row[2], row[3], " ".join(tags), tag_words(tags), row[5]))
@@ -67,16 +98,19 @@ def build_export(matches, out):
         yt = m.get("videoId") or "" if "youtu" in (m.get("videoURL") or "") else ""
         match = m.get("footageType") == "Competition"
         who = m["title"] if match else (m.get("instructor") or "")
+        if match:
+            add_match(db, m)
         for c in m.get("clips") or []:
             tags = [t for t in c.get("hashtags") or [] if t not in ("resource", "technique")]
             start = c.get("startingTimestamp")
             end = c.get("endingTimestamp") or (start + 60 if start is not None else None)
             note = (c.get("note") or "").rstrip("\u2026 ").strip()
             n += add(db, (c["id"], "sequence" if match else "resource", m["title"], who, " ".join(tags), note,
-                          yt, start, end, c.get("url") or m.get("url")), tags)
+                          yt, start, end, c.get("url") or m.get("url"), (m.get("id") or m["title"]) if match else None), tags)
     db.commit()
     playable = db.execute("select count(*) from ex where youtube != ''").fetchone()[0]
-    print(f"{n} examples, {playable} with a video to play")
+    games = db.execute("select count(*), sum(event != ''), sum(gi != '') from matches").fetchone()
+    print(f"{n} examples, {playable} with a video to play, {games[0]} matches ({games[1]} with an event, {games[2]} gi or no gi)")
 
 
 def build(pages, out):
@@ -107,9 +141,9 @@ def build(pages, out):
         else:
             who = (re.search(r"(?:by|like|with)\s+([A-Z][\w.']+(?:\s+[A-Z][\w.']+)+)", name) or [None, ""])[1]
             yt = r["youtube"]
-        db.execute("insert into ex values (?,?,?,?,?,?,?,?,?,?)",
+        db.execute("insert into ex values (?,?,?,?,?,?,?,?,?,?,?)",
                    (r["id"], r["kind"], name, who, " ".join(tags), r["description"].rstrip("\u2026 ").strip(),
-                    yt, start, end, r["url"]))
+                    yt, start, end, r["url"], None))
         db.execute("insert into ex_fts (rowid, title, who, tags, words, description) values (last_insert_rowid(),?,?,?,?,?)",
                    (name, who, " ".join(tags), tag_words(tags), r["description"]))
         n += 1

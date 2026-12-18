@@ -24,7 +24,7 @@ from .examples import Examples
 from .daily import daily
 from .plans import make_plan
 from .store import Store
-from .moments import Moments, parse_youtube
+from .moments import MATCH_FIELDS, Moments, parse_youtube
 
 state = {}
 
@@ -319,6 +319,11 @@ def add_link(body: LinkIn):
     moments = state["moments"]
     known = next((s for s in moments.sources() if s["kind"] == "youtube" and s["key"] == vid), None)
     src = known or moments.add_source("youtube", vid, youtube_title(vid))
+    if not known:
+        # a match OutlierDB knows fills in its details. an event video with several matches stays blank
+        games = state["examples"].on_youtube(vid)
+        if len(games) == 1:
+            src = moments.set_match(src["id"], **{k: games[0][k] for k in MATCH_FIELDS})
     return {**src, "start": start}
 
 
@@ -331,7 +336,27 @@ def sources():
 def source(source_id: int):
     """One of my videos with its moments, in order."""
     try:
-        return {**state["moments"].source(source_id), "moments": state["moments"].in_source(source_id)}
+        src = state["moments"].source(source_id)
+    except KeyError:
+        raise HTTPException(404, "no video with that id")
+    games = state["examples"].on_youtube(src["key"]) if src["kind"] == "youtube" else []
+    return {**src, "moments": state["moments"].in_source(source_id), "matches": games}
+
+
+class MatchIn(BaseModel):
+    player1: str | None = Field(default=None, max_length=200)
+    player2: str | None = Field(default=None, max_length=200)
+    event: str | None = Field(default=None, max_length=200)
+    date: str | None = Field(default=None, max_length=20)
+    sport: str | None = Field(default=None, max_length=50)
+    gi: str | None = Field(default=None, pattern="^(|gi|no gi)$")
+    result: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/api/sources/{source_id}/match", dependencies=[Depends(logged_in)])
+def set_match(source_id: int, body: MatchIn):
+    try:
+        return state["moments"].set_match(source_id, **body.model_dump())
     except KeyError:
         raise HTTPException(404, "no video with that id")
 

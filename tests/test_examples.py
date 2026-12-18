@@ -83,3 +83,43 @@ def test_one_card_per_video_with_its_other_moments(tmp_path):
     lesson = next(h for h in hits if h["youtube"] == "DDDDDDDDDDD")
     assert len(lesson["more"]) == 4
     assert [m["start"] for m in lesson["more"]] == sorted(m["start"] for m in lesson["more"])
+
+
+def test_matches_keep_athletes_event_and_gi(tmp_path):
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    clip = lambda i, t: {"id": i, "note": "foot sweep", "hashtags": ["footsweep", "adcc"], "startingTimestamp": t,
+                         "endingTimestamp": t + 5, "url": "u"}
+    a = {"id": "m1", "title": "PJ Barch vs Kade Ruotolo", "footageType": "Competition", "sport": "No Gi BJJ",
+         "player1": "PJ Barch", "player2": "Kade Ruotolo", "date": "2022-09-27T00:00:00.000Z",
+         "videoURL": "https://youtu.be/CCCCCCCCCCC", "videoId": "CCCCCCCCCCC", "url": "u", "clips": [clip("c1", 379), clip("c2", 500)]}
+    # a second match in the same event video, with nothing known but the title
+    b = {"id": "m2", "title": "A vs B", "footageType": "Competition", "sport": "Wrestling",
+         "videoURL": "https://youtu.be/CCCCCCCCCCC", "videoId": "CCCCCCCCCCC", "url": "u", "clips": []}
+    (d / "export.jsonl").write_text(json.dumps(a) + "\n" + json.dumps(b), encoding="utf-8")
+    build_export(d / "export.jsonl", d / "examples.sqlite")
+    ex = Examples(tmp_path)
+    m = ex.match("m1")
+    assert (m["player1"], m["player2"], m["event"], m["date"], m["gi"], m["result"]) == \
+        ("PJ Barch", "Kade Ruotolo", "ADCC", "2022-09-27", "no gi", "")
+    assert ex.match("m2")["event"] == "" and ex.match("m2")["gi"] == "" and ex.match("m2")["player1"] == ""
+    assert [g["id"] for g in ex.on_youtube("CCCCCCCCCCC")] == ["m2", "m1"]
+    hit = ex.find("foot sweep")[0]
+    assert hit["match"] == "m1" and hit["game"]["event"] == "ADCC" and len(hit["more"]) == 1
+
+
+def test_old_database_without_matches_still_works(tmp_path):
+    import sqlite3
+    d = tmp_path / "outlierdb"
+    d.mkdir()
+    db = sqlite3.connect(d / "examples.sqlite")
+    db.executescript("""create table ex (id text primary key, kind text, title text, who text, tags text,
+        description text, youtube text, start integer, end integer, url text);
+        create virtual table ex_fts using fts5(title, who, tags, words, description, content='');
+        insert into ex values ('r1', 'resource', 'Kimura', '', 'kimura', 'hide the arm', 'BBBBBBBBBBB', 1, 9, 'u');
+        insert into ex_fts (rowid, title, who, tags, words, description) values (1, 'Kimura', '', 'kimura', 'kimura', '');""")
+    db.commit(); db.close()
+    ex = Examples(tmp_path)
+    hit = ex.find("kimura")[0]
+    assert hit["game"] is None and hit["match"] is None
+    assert ex.on_youtube("BBBBBBBBBBB") == []

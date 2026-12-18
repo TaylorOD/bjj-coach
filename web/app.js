@@ -229,6 +229,9 @@ function clipCards(hits, words, numbered) {
   return box;
 }
 
+// what's known about a match, like: ADCC, 2022, no gi, Kade by points. blanks are left out
+const matchLine = g => [g.event, (g.date || '').slice(0, 4), g.gi, g.result].filter(Boolean).join(', ');
+
 // moments from real matches and short breakdowns, shown under the clips. they play on YouTube when there is a video
 async function examples(bot, q) {
   let list = [];
@@ -242,6 +245,7 @@ async function examples(bot, q) {
     d.innerHTML = `<div class="body"><div class="top"><span class="exKind">${esc(h.course)}</span>
       ${h.youtube ? `<span class="time">${stamp(h.start)}</span>` : ''}</div>
       <div class="exTitle">${esc(h.video)}</div>
+      ${h.game ? `<div class="exGame">${esc(matchLine(h.game))}</div>` : ''}
       ${h.text ? `<div class="text">${esc(h.text)}</div>` : ''}
       ${tags ? `<div class="exTags">${esc(tags)}</div>` : ''}
       ${h.youtube && h.more && h.more.length ? `<div class="exMore"><span>Also in this video</span>${h.more.map((m, i) =>
@@ -535,6 +539,33 @@ async function listSources(box, out) {
   }
 }
 
+// both athletes, event, date, gi or no gi and the result, for a video of a match. blanks mean not known
+function drawMatch(box, src) {
+  const line = [src.player1 && src.player2 ? src.player1 + ' vs ' + src.player2 : '', matchLine(src)].filter(Boolean).join(', ');
+  box.innerHTML = `<summary>Match details${line ? `<span class="note">${esc(line)}</span>` : '<span class="note">not filled in</span>'}</summary>
+    <form class="matchForm">
+      <label>Athlete<input name="player1" autocomplete="off"></label>
+      <label>Opponent<input name="player2" autocomplete="off"></label>
+      <label>Event<input name="event" autocomplete="off" placeholder="like ADCC"></label>
+      <label>Date<input name="date" type="date"></label>
+      <label>Gi<select name="gi"><option value="">not sure</option><option value="gi">gi</option><option value="no gi">no gi</option></select></label>
+      <label>Result<input name="result" autocomplete="off" placeholder="like Kade by points"></label>
+      <div class="actions"><button class="primary">Save details</button><span class="note saved"></span></div>
+    </form>`;
+  const f = box.querySelector('form');
+  for (const k of ['player1', 'player2', 'event', 'date', 'gi', 'result']) f[k].value = src[k] || '';
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const body = Object.fromEntries(['player1', 'player2', 'event', 'date', 'gi', 'result'].map(k => [k, f[k].value]));
+    try {
+      const got = await (await post(`/api/sources/${src.id}/match`, body)).json();
+      Object.assign(src, got);
+      const open = box.open; drawMatch(box, src); box.open = open;
+      box.querySelector('.saved').textContent = 'saved';
+    } catch (x) { f.querySelector('.saved').textContent = x.message; }
+  };
+}
+
 // YouTube's own player API, so marking a moment can read the time you're at
 let ytApiLoad;
 const ytApi = () => ytApiLoad ||= new Promise(ok => {
@@ -551,8 +582,11 @@ async function openSource(box, src, at) {
     <a class="open" href="https://www.youtube.com/watch?v=${encodeURIComponent(src.key)}" target="_blank" rel="noopener">YouTube</a>`;
   const media = div('sourceMedia'), spot = div('');
   media.append(spot);
-  const mark = div('marker'), list = div('momentList');
-  box.append(head, media, mark, list);
+  const mark = div('marker'), list = div('momentList'), game = document.createElement('details');
+  game.className = 'matchInfo';
+  box.append(head, media, mark, list, game);
+  // the whole record, so the match details are there however the video was opened
+  api('/api/sources/' + src.id).then(r => r.json()).then(full => drawMatch(game, Object.assign(src, full))).catch(() => {});
   box.scrollIntoView({block: 'start'});
   await ytApi();
   const p = new YT.Player(spot, {videoId: src.key, host: 'https://www.youtube-nocookie.com',
