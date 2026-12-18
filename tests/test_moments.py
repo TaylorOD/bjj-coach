@@ -94,3 +94,27 @@ def test_search_my_notes_and_tags_by_any_name(client, monkeypatch):
     assert find("berimbolo") == []
     hit = client.get("/api/moments", params={"q": "body lock"}).json()[0]
     assert hit["key"] == ID and hit["kind"] == "youtube"
+
+
+def test_match_details_on_my_video(client, monkeypatch):
+    from app import main
+
+    class Ex:
+        def on_youtube(self, yt):
+            return [{"player1": "PJ Barch", "player2": "Kade Ruotolo", "event": "ADCC", "date": "2022-09-27",
+                     "sport": "No Gi BJJ", "gi": "no gi", "result": ""}] if yt == ID else []
+    monkeypatch.setitem(main.state, "examples", Ex())
+    sid = source_id(client, monkeypatch)
+    got = client.get(f"/api/sources/{sid}").json()
+    assert (got["player1"], got["event"], got["gi"], got["result"]) == ("PJ Barch", "ADCC", "no gi", "")
+    assert len(got["matches"]) == 1
+    e = client.post(f"/api/sources/{sid}/match", json={"result": "Kade by points"}).json()
+    assert e["result"] == "Kade by points" and e["player1"] == "PJ Barch"
+    assert client.post(f"/api/sources/{sid}/match", json={"gi": "kimono"}).status_code == 422
+
+
+def test_video_list_carries_match_details(client, monkeypatch):
+    sid = source_id(client, monkeypatch)
+    client.post(f"/api/sources/{sid}/match", json={"player1": "PJ Barch", "gi": "no gi"})
+    row = client.get("/api/sources").json()[0]
+    assert (row["player1"], row["gi"], row["moments"]) == ("PJ Barch", "no gi", 0)

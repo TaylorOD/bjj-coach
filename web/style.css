@@ -23,7 +23,7 @@ button:disabled { opacity:.5; cursor:default }
 .note.center { text-align:center }
 .compareForm { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px }
 .compareForm input { flex:1; min-width:200px }
-.compareForm select { font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
+.compareForm select, .matchForm select { font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 .compare { display:grid; grid-template-columns:1fr 1fr; gap:14px }
 .side { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0 }
 .side > b { display:block; margin-bottom:8px }
@@ -280,6 +280,14 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .momentTags { width:100%; box-sizing:border-box; font-size:16px }
 .momentText .exTags { display:block; margin-top:2px }
 .examples.mine { margin:4px 0 14px }
+.exGame { color:var(--soft); font-size:13px; margin:-2px 0 6px }
+.matchInfo { margin:14px 0 4px; border-top:1px solid var(--line); padding-top:10px }
+.matchInfo summary { cursor:pointer; font-weight:600; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap }
+.matchInfo summary .note { font-weight:400 }
+.matchForm { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px }
+.matchForm label { display:grid; gap:4px; font-size:13px; color:var(--soft) }
+.matchForm input, .matchForm select { font-size:16px; min-width:0; padding:9px 12px }
+.matchForm .actions { grid-column:1/-1; display:flex; gap:10px; align-items:center }
 .watchList { display:grid; gap:6px; margin:6px 0 16px }
 .watchList button { display:flex; align-items:center; width:100%; min-height:46px; padding:10px 12px; gap:10px; text-align:left; background:var(--card); border:1px solid var(--line); border-radius:12px; white-space:normal }
 .watchList button:hover { border-color:var(--accent) }

@@ -41,11 +41,11 @@ class Examples:
         sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? "
                "order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
               "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? order by bm25(ex_fts) limit ?"
-        cols = [d for d in ("id", "kind", "title", "who", "tags", "description", "youtube", "start", "end", "url")]
-        rows = []
+        rows, cols = [], []
         for m in (match, fallback):
             try:
-                rows = self.db.execute(sql, (m, n * 8)).fetchall()
+                cur = self.db.execute(sql, (m, n * 8))
+                rows, cols = cur.fetchall(), [d[0] for d in cur.description]
             except sqlite3.OperationalError:
                 rows = []
             if rows:
@@ -64,9 +64,38 @@ class Examples:
                 h["more"] = []
                 by_video[key] = h
                 out.append(h)
+        games = self.matches([h["match"] for h in out if h["match"]])
         for h in out:
             h["more"].sort(key=lambda m: m["start"])
+            h["game"] = games.get(h["match"])
         return out
+
+    MATCH_COLS = ("id", "title", "player1", "player2", "event", "date", "sport", "gi", "result", "video_url",
+                  "youtube", "url")
+
+    def _has_matches(self):
+        if not hasattr(self, "_matches_ok"):
+            self._matches_ok = bool(self.db) and bool(self.db.execute(
+                "select 1 from sqlite_master where name='matches'").fetchone())
+        return self._matches_ok
+
+    def matches(self, ids):
+        """Match details by id: both athletes, event, date, sport, gi or no gi, and the result if known."""
+        ids = list(dict.fromkeys(i for i in ids if i))
+        if not ids or not self._has_matches():
+            return {}
+        rows = self.db.execute(f"select * from matches where id in ({','.join('?' * len(ids))})", ids).fetchall()
+        return {r[0]: dict(zip(self.MATCH_COLS, r)) for r in rows}
+
+    def match(self, mid):
+        return self.matches([mid]).get(mid)
+
+    def on_youtube(self, yt):
+        """Every match in one YouTube video. An event video can hold several."""
+        if not yt or not self._has_matches():
+            return []
+        rows = self.db.execute("select * from matches where youtube=? order by date, title", (yt,)).fetchall()
+        return [dict(zip(self.MATCH_COLS, r)) for r in rows]
 
     @staticmethod
     def _hit(r):
@@ -76,4 +105,5 @@ class Examples:
                 "course": "In competition" if seq else "Breakdown", "video": r["title"],
                 "who": r["who"], "tags": r["tags"].split(), "text": r["description"],
                 "type": "youtube" if r["youtube"] else "", "youtube": r["youtube"],
-                "start": r["start"] or 0, "end": r["end"] or (r["start"] or 0) + 60, "url": r["url"]}
+                "start": r["start"] or 0, "end": r["end"] or (r["start"] or 0) + 60, "url": r["url"],
+                "match": r.get("match")}

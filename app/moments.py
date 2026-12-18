@@ -70,6 +70,9 @@ def parse_youtube(url):
     return vid, seconds(t)
 
 
+MATCH_FIELDS = ("player1", "player2", "event", "date", "sport", "gi", "result")
+
+
 class Moments:
     def __init__(self, db, lock=None):
         self.db = db
@@ -78,6 +81,11 @@ class Moments:
             self.db.execute("create table if not exists sources (id integer primary key autoincrement, "
                             "kind text not null, key text not null, title text not null default '', "
                             "added_at real not null, unique(kind, key))")
+            # match details, for a video of a competition. blank when not known
+            have = {r[1] for r in self.db.execute("pragma table_info(sources)")}
+            for col in MATCH_FIELDS:
+                if col not in have:
+                    self.db.execute(f"alter table sources add column {col} text not null default ''")
             self.db.execute("create table if not exists moments (id text primary key, source integer not null, "
                             "start real not null, end real not null, note text not null default '', "
                             "tags text not null default '', made_at real not null, updated_at real not null)")
@@ -92,18 +100,31 @@ class Moments:
             row = self.db.execute("select id from sources where kind=? and key=?", (kind, key)).fetchone()
         return self.source(row[0])
 
+    SOURCE_COLS = ("id", "kind", "key", "title", "added_at") + MATCH_FIELDS
+
     def source(self, sid):
         with self.lock:
-            row = self.db.execute("select id, kind, key, title, added_at from sources where id=?", (sid,)).fetchone()
+            row = self.db.execute(f"select {', '.join(self.SOURCE_COLS)} from sources where id=?", (sid,)).fetchone()
         if not row:
             raise KeyError(sid)
-        return dict(zip(("id", "kind", "key", "title", "added_at"), row))
+        return dict(zip(self.SOURCE_COLS, row))
+
+    def set_match(self, sid, **fields):
+        """Fills in or changes the match details of a video. Only the fields given change."""
+        self.source(sid)
+        fields = {k: (v or "").strip()[:200] for k, v in fields.items() if k in MATCH_FIELDS and v is not None}
+        if fields:
+            with self.lock, self.db:
+                self.db.execute(f"update sources set {', '.join(k + '=?' for k in fields)} where id=?",
+                                (*fields.values(), sid))
+        return self.source(sid)
 
     def sources(self):
         with self.lock:
-            rows = self.db.execute("select s.id, s.kind, s.key, s.title, s.added_at, count(m.id) from sources s "
-                                   "left join moments m on m.source = s.id group by s.id order by s.added_at desc").fetchall()
-        return [dict(zip(("id", "kind", "key", "title", "added_at", "moments"), r)) for r in rows]
+            cols = ", ".join("s." + c for c in self.SOURCE_COLS)
+            rows = self.db.execute(f"select {cols}, count(m.id) from sources s left join moments m on m.source = s.id "
+                                   "group by s.id order by s.added_at desc").fetchall()
+        return [dict(zip(self.SOURCE_COLS + ("moments",), r)) for r in rows]
 
     @staticmethod
     def new_id():
