@@ -8,6 +8,7 @@ import argparse
 import json
 import re
 import sqlite3
+import sys
 import time
 from pathlib import Path
 
@@ -16,6 +17,8 @@ import os
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from app.terms import terms  # noqa: E402  the right spelling of terms Whisper got wrong
 DATA = Path(os.environ.get("BJJ_DATA", HERE.parent / "data"))
 MODEL = "BAAI/bge-large-en-v1.5"
 LINE = re.compile(r"^\[(\d+):(\d\d):(\d\d) to (\d+):(\d\d):(\d\d)\] (.*)$")
@@ -78,7 +81,7 @@ def main():
         rel = path.relative_to(root).as_posix()
         videos.append((vid, rel[:-4], head.get("source", ""), head.get("length", ""), head.get("damaged", "")))
         for s, e, t in windows(lines):
-            rows.append((vid, s, e, t))
+            rows.append((vid, s, e, terms().fix(t)))
     print(f"{len(videos)} transcripts, {len(rows)} windows")
 
     db_path = idx / "chunks.sqlite"

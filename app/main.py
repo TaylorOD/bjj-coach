@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from . import config
 from .agent import Coach
 from .auth import Limiter, Tokens, check_password
+from .terms import terms
 from .index import Index
 from .browse import Tags, browse
 from .daily import daily
@@ -200,6 +201,12 @@ def browse_clips(position: str = Query("", max_length=40), kind: str = Query("",
 def daily_clip():
     """Today's clip to study, or null until the clips are tagged."""
     return daily(state["tags"], state["store"], index())
+
+
+@app.get("/api/names", dependencies=[Depends(logged_in)])
+def names(q: str = Query(..., min_length=1, max_length=300)):
+    """Every name of the moves in a question, so the page can highlight american lock when you typed keylock."""
+    return terms().names(terms().fix(q))
 
 
 @app.get("/api/people", dependencies=[Depends(logged_in)])
