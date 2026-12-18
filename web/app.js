@@ -66,16 +66,21 @@ const DIRECT = ['mp4', 'm4v', 'webm'];
 
 // a plan playing through, so each clip moves on to the next when it ends
 let queue = null;
+// the clip in the player, and how to play it: lead in seconds, speed, and looping
+let cur = null, looping = false, ytTime = 0;
+const LEADS = [3, 5, 10, 0], SPEEDS = [1, 0.75, 0.5, 0.25];
+let leadIn = LEADS.includes(+localStorage.getItem('leadIn')) && localStorage.getItem('leadIn') !== null ? +localStorage.getItem('leadIn') : 3;
+let speed = 1;
 
 // points a video element at a clip. mp4 seeks in the file, other kinds come repackaged from `from`
 function loadClip(v, hit, at, autoplay = true) {
-  const from = Math.max(0, (at ?? hit.start) - 3);
+  const from = Math.max(0, (at ?? hit.start) - leadIn);
   const direct = DIRECT.includes(hit.type);
   const q = new URLSearchParams({t: token});
   if (!direct) q.set('start', from);
   v.dataset.offset = direct ? 0 : from;  // repackaged video starts its clock at `from`
   v.src = API + '/api/video/' + hit.video_id + '?' + q;
-  v.onloadedmetadata = () => { if (direct) v.currentTime = from; if (autoplay) v.play().catch(() => {}); };
+  v.onloadedmetadata = () => { if (direct) v.currentTime = from; v.playbackRate = v.id === 'vid' ? speed : 1; if (autoplay) v.play().catch(() => {}); };
   return from;
 }
 
@@ -95,18 +100,59 @@ function ytFrame(hit, from, autoplay, stopAtEnd) {
   return f;
 }
 
-// the YouTube player says when it ends, if we ask it to talk to us
-$('#yt').onload = () => $('#yt').contentWindow?.postMessage(JSON.stringify({event: 'listening', id: 1, channel: 'widget'}), '*');
+// the YouTube player says when it ends and where it is, if we ask it to talk to us
+const ytSay = (func, ...args) => $('#yt').contentWindow?.postMessage(JSON.stringify({event: 'command', func, args}), '*');
+$('#yt').onload = () => {
+  $('#yt').contentWindow?.postMessage(JSON.stringify({event: 'listening', id: 1, channel: 'widget'}), '*');
+  if (speed !== 1) ytSay('setPlaybackRate', speed);
+};
 window.addEventListener('message', e => {
   if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin) || e.source !== $('#yt').contentWindow) return;
   let d; try { d = JSON.parse(e.data); } catch { return; }
+  if (typeof d.info?.currentTime === 'number') { ytTime = d.info.currentTime; atTime(ytTime); }
   const state = d.event === 'onStateChange' ? d.info : d.info?.playerState;
+  if (state === 0 && looping) return replay();
   if (state === 0 && queue) playStep(queue.i + 1);
 });
 
+// where the clip starts, with the lead in
+const clipFrom = () => Math.max(0, cur.start - leadIn);
+function seek(t) {
+  if (cur.youtube) { ytSay('seekTo', t, true); ytSay('playVideo'); return; }
+  const v = $('#vid'), off = Number(v.dataset.offset || 0);
+  if (t < off) return loadClip(v, cur, t + leadIn);  // before the repackaged part, so fetch it again from there
+  v.currentTime = t - off; v.play().catch(() => {});
+}
+const replay = () => cur && seek(clipFrom());
+// called as the clip plays. loops back at the end, or moves a plan on to its next clip
+function atTime(t) {
+  if (!cur) return;
+  if (looping && t >= cur.end + 0.5) return replay();
+  if (!looping && queue && t >= queue.steps[queue.i].end + 2) playStep(queue.i + 1);
+}
+function drawTools() {
+  $('#loop').classList.toggle('on', looping); $('#loop').setAttribute('aria-pressed', looping);
+  $('#speed').textContent = speed + 'x';
+  $('#lead').textContent = leadIn ? leadIn + 's lead in' : 'no lead in';
+}
+$('#replay').onclick = replay;
+$('#loop').onclick = () => { looping = !looping; drawTools(); };
+$('#speed').onclick = () => {
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  $('#vid').playbackRate = speed; ytSay('setPlaybackRate', speed);
+  drawTools();
+};
+$('#lead').onclick = () => {
+  leadIn = LEADS[(LEADS.indexOf(leadIn) + 1) % LEADS.length];
+  localStorage.setItem('leadIn', leadIn);
+  drawTools(); replay();
+};
+drawTools();
+
 function play(hit, at, inQueue) {
   if (!inQueue) queue = null;
-  const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - 3);
+  cur = hit; ytTime = 0;
+  const v = $('#vid'), from = Math.max(0, (at ?? hit.start) - leadIn);
   $('#playing').textContent = (queue ? `${queue.i + 1} of ${queue.steps.length}: ${hit.title} / ` : '') +
     `${hit.course} / ${hit.video} at ${stamp(Math.round(from))}`;
   $('#prevStep').hidden = $('#nextStep').hidden = !queue;
@@ -116,7 +162,7 @@ function play(hit, at, inQueue) {
   v.hidden = yt; $('#yt').hidden = !yt;
   if (yt) {
     v.pause(); v.removeAttribute('src');
-    $('#yt').src = ytUrl(hit, from, true, !!queue);
+    $('#yt').src = ytUrl(hit, from, true, !!queue && !looping);
     $('#player').hidden = false;
     return;
   }
@@ -143,13 +189,10 @@ function playStep(i) {
   play(queue.steps[i], undefined, true);
 }
 
-$('#vid').ontimeupdate = () => {
-  const v = $('#vid');
-  if (queue && v.currentTime + Number(v.dataset.offset || 0) >= queue.steps[queue.i].end + 2) playStep(queue.i + 1);
-};
+$('#vid').ontimeupdate = () => { const v = $('#vid'); atTime(v.currentTime + Number(v.dataset.offset || 0)); };
 
 function closePlayer() {
-  queue = null;
+  queue = null; cur = null;
   const v = $('#vid');
   v.pause(); v.removeAttribute('src'); v.load();
   $('#yt').removeAttribute('src');
@@ -162,7 +205,7 @@ async function context(hit, box, words) {
   box.hidden = false;
   box.innerHTML = rows.map(r =>
     `<p class="${r.here ? 'here' : ''}"><a data-at="${r.start}">${stamp(r.start)}</a><span>${highlight(r.text, words)}</span></p>`).join('');
-  box.querySelectorAll('a').forEach(a => a.onclick = () => play(hit, +a.dataset.at + 3));
+  box.querySelectorAll('a').forEach(a => a.onclick = () => play(hit, +a.dataset.at + leadIn));
 }
 
 function clipCards(hits, words, numbered) {
