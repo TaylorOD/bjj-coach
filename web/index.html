@@ -82,6 +82,12 @@
       <button id="closePlayer" title="Close">Close</button></div>
     <video id="vid" controls playsinline preload="metadata"></video>
     <iframe id="yt" hidden allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <div class="tools" id="tools">
+      <button id="replay" title="Back to the start of the clip">Replay</button>
+      <button id="loop" aria-pressed="false" title="Play the clip over and over">Loop</button>
+      <button id="speed" title="Playback speed">1x</button>
+      <button id="lead" title="Seconds to start before the clip">3s lead in</button>
+    </div>
     <div id="playErr" class="err"></div>
   </div>
 </div>
