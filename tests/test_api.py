@@ -66,3 +66,8 @@ def test_search_source_is_checked(client):
 def test_page_is_never_stale(client):
     for path in ("/", "/app.js", "/style.css"):
         assert client.get(path).headers["cache-control"] == "no-cache"
+
+
+def test_names_for_highlighting(client):
+    names = client.get("/api/names", params={"q": "keylock from mount"}).json()
+    assert "american lock" in names and "americana" in names

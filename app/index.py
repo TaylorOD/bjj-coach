@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .terms import norm, terms
+
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 LINE = re.compile(r"^\[(\d+):(\d\d):(\d\d) to (\d+):(\d\d):(\d\d)\] (.*)$")
 WORD = re.compile(r"[A-Za-z0-9']+")
@@ -33,7 +35,7 @@ def read_transcript(path):
         if m:
             h1, m1, s1, h2, m2, s2, text = m.groups()
             lines.append((int(h1) * 3600 + int(m1) * 60 + int(s1),
-                          int(h2) * 3600 + int(m2) * 60 + int(s2), text.strip()))
+                          int(h2) * 3600 + int(m2) * 60 + int(s2), terms().fix(text.strip())))
     return head, lines
 
 
@@ -107,11 +109,13 @@ class Index:
 
     # search
 
-    def _keyword(self, q, n):
+    def _keyword(self, q, n, names=()):
         words = [w for w in WORD.findall(q) if len(w) > 1]
+        # every other name of the moves asked about counts too, as a whole phrase
+        words += [p for p in (" ".join(WORD.findall(norm(name))) for name in names) if p]
         if not words:
             return []
-        match = " OR ".join('"' + w.replace('"', "") + '"' for w in words)
+        match = " OR ".join('"' + w.replace('"', "") + '"' for w in dict.fromkeys(words))
         with self.lock:
             return [r[0] for r in self.db.execute(
                 "select rowid from fts where fts match ? order by bm25(fts) limit ?", (match, n))]
@@ -142,7 +146,10 @@ class Index:
             allowed = from_src if allowed is None else allowed & from_src
         pool = 8000 if allowed is not None else 300
         rank = {}
-        for ids, weight in ((self._meaning(q, pool), 1.0), (self._keyword(q, pool), 0.6)):
+        q = terms().fix(q)
+        names = terms().names(q)
+        meant = q + (". Also called " + ", ".join(names) if names else "")
+        for ids, weight in ((self._meaning(meant, pool), 1.0), (self._keyword(q, pool, names), 0.6)):
             kept = [i for i in ids if allowed is None or self.chunk_video[i] in allowed]
             for r, i in enumerate(kept[:300]):
                 rank[i] = rank.get(i, 0) + weight / (60 + r)
@@ -189,16 +196,24 @@ class Index:
         """Which video a window is from, without a trip to the database."""
         return int(self.chunk_video[cid])
 
+    def said(self, phrase):
+        """True when some transcript says this word or phrase."""
+        words = " ".join(WORD.findall(norm(phrase)))
+        if not words:
+            return False
+        with self.lock:
+            return self.db.execute("select 1 from fts where fts match ? limit 1", ('"' + words + '"',)).fetchone() is not None
+
     def missing_words(self, q):
-        """Words in the query that no transcript or title ever uses, like a move named after the library was made."""
+        """Words in the query that no transcript or title ever uses, like a move named after the library was made.
+        A word is fine if it names a move the library covers under any of its other names, like keylock."""
         out = []
-        for w in dict.fromkeys(x.lower() for x in WORD.findall(q)):
-            if len(w) < 4 or w in COMMON:
+        for w in dict.fromkeys(x.lower() for x in WORD.findall(terms().fix(q))):
+            if len(w) < 4 or w in COMMON or self.said(w) or any(w in rel.lower() for rel, *_ in self.videos.values()):
                 continue
-            with self.lock:
-                found = self.db.execute("select 1 from fts where fts match ? limit 1", ('"' + w + '"',)).fetchone()
-            if not found and not any(w in rel.lower() for rel, *_ in self.videos.values()):
-                out.append(w)
+            if any(self.said(n) for move in terms().find(w) for n in terms().moves[move]):
+                continue
+            out.append(w)
         return out
 
     def context(self, cid, before=90, after=150):

@@ -30,6 +30,9 @@ title: the technique in 2 to 6 plain words, like "kimura from closed guard" or "
 score: 1 to 5, how useful the clip is to watch by itself. 5 is a clear technique explanation. 1 is intro,
 outro, chit chat, or talk that makes no sense without the rest of the video.
 The transcripts are speech to text, so names and terms can be misspelled. Use the right spelling.
+Moves have English, Japanese, Portuguese and Spanish names. In titles use the usual English name most people know,
+like americana not keylock or ude garami, rear naked choke not mata leao, armbar not juji gatame,
+triangle not sankaku, unless the clip is about the name itself.
 Answer with JSON only: {{"clips": [{{"id": 12, "position": "...", "kind": "...", "title": "...", "score": 4}}, ...]}}"""
 
 BATCH = 20

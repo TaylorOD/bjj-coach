@@ -8,6 +8,12 @@ const STOP = ['the','and','for','from','with','how','what','when','you','your','
   'them','does','should','can','are','about','there','then','would'];
 const wordsOf = q => (q.toLowerCase().match(/[a-z0-9']{3,}/g) || []).filter(w => !STOP.includes(w));
 let busy = false, history = [];
+// the words to highlight, including every other name of the moves asked about
+async function markWords(q) {
+  // whole names, so "kata gatame" doesnt light up every gatame
+  try { return [...wordsOf(q), ...(await (await api('/api/names?' + new URLSearchParams({q}))).json()).map(n => n.toLowerCase()).filter(n => n.length > 2)]; }
+  catch { return wordsOf(q); }
+}
 
 let token = localStorage.getItem('bjj_token') || '';
 // clip id to note, for every saved clip
@@ -309,7 +315,8 @@ async function showCompare() {
     const q = {topic: f.topic.value.trim(), a: f.a.value, b: f.b.value};
     const r = await (await api('/api/compare?' + new URLSearchParams({...q, source: $('#source').value}))).json();
     out.innerHTML = '';
-    for (const name of [q.a, q.b]) out.append(side(name, r[name] || [], wordsOf(q.topic)));
+    const words = await markWords(q.topic);
+    for (const name of [q.a, q.b]) out.append(side(name, r[name] || [], words));
   };
   bot.append(f, out);
   bot.scrollIntoView({block: 'start'});
@@ -412,8 +419,10 @@ async function search(q) {
   add(div('me', q));
   const bot = add(div('bot'));
   const t0 = performance.now();
-  const hits = await (await api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value}))).json();
-  bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, wordsOf(q), false));
+  const [hits, words] = await Promise.all([
+    api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value})).then(r => r.json()),
+    markWords(q)]);
+  bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, words, false));
 }
 
 function clipsSection(bot, hits, words) {
@@ -478,7 +487,7 @@ async function ask(q) {
     $('#log').scrollTop = $('#log').scrollHeight;
   });
   if (!hits.length) return;
-  const words = wordsOf(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
+  const words = await markWords(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
   const clips = clipsSection(bot, hits, words);
   box.onclick = e => {
     const c = e.target.closest('.cite');

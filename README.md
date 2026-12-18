@@ -99,6 +99,16 @@ Play all goes through the clips in order and moves on by itself when each one en
 
 ![Danaher and Gordon on the knee cut pass side by side](docs/compare.jpg)
 
+## BJJ terms
+
+Moves go by a lot of names. The americana is also the american lock, the keylock and ude garami, and the rear naked choke is mata leao in Portuguese and hadaka jime in Japanese. Whisper also mangles the Japanese ones, like sumigashi, sumegeshi and a dozen other spellings of sumi gaeshi.
+
+`app/terms.json` has about 160 moves with their English, Japanese, Portuguese and Spanish names, plus about 450 misspellings Whisper made and the right spelling for each. The misspellings came from going through every word in the transcripts that isn't normal English and checking the unclear ones in context.
+
+`build_index.py` fixes the spelling as it builds, so search and the clip text read right, and the transcript files stay as Whisper wrote them. A search for any name of a move also looks for its other names, and the matching names get highlighted, so "keylock from mount" finds Danaher's American lock course.
+
+![searching keylock finds the american lock clips](docs/terms.jpg)
+
 ## Public videos
 
 Besides my own instructionals it searches thousands of free videos from good teaching channels on YouTube, like Lachlan Giles, Knight Jiu Jitsu and Jon Thomas. `scripts/fetch_youtube.py` reads the channels in `scripts/channels.txt`, skips podcasts, vlogs and matches, and saves each video's captions as a transcript under `transcripts/YouTube/`. It goes slow so YouTube doesn't block it, and it picks up where it left off if it stops.

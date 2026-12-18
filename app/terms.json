@@ -1,0 +1,1650 @@
+{
+ "moves": [
+  {
+   "name": "50/50",
+   "also": [
+    "fifty fifty",
+    "50 50"
+   ]
+  },
+  {
+   "name": "americana",
+   "also": [
+    "american lock",
+    "keylock",
+    "key lock",
+    "ude garami",
+    "paintbrush",
+    "chave americana",
+    "llave americana"
+   ]
+  },
+  {
+   "name": "anaconda",
+   "also": [
+    "anaconda choke",
+    "gator roll"
+   ]
+  },
+  {
+   "name": "ankle pick",
+   "also": [
+    "kibisu gaeshi"
+   ]
+  },
+  {
+   "name": "aoki lock",
+   "also": [
+    "aoki"
+   ]
+  },
+  {
+   "name": "arm drag",
+   "also": [
+    "armdrag"
+   ]
+  },
+  {
+   "name": "arm in guillotine",
+   "also": [
+    "high elbow guillotine",
+    "marcelotine"
+   ]
+  },
+  {
+   "name": "arm triangle",
+   "also": [
+    "kata gatame",
+    "head and arm choke",
+    "side triangle",
+    "katagatame",
+    "arm triangle choke"
+   ]
+  },
+  {
+   "name": "armbar",
+   "also": [
+    "juji gatame",
+    "juji",
+    "arm bar",
+    "straight armlock",
+    "chave de braco",
+    "arm lock",
+    "armlock",
+    "llave de brazo",
+    "palanca de brazo",
+    "ude hishigi juji gatame"
+   ]
+  },
+  {
+   "name": "ashi garami",
+   "also": [
+    "single leg x",
+    "slx",
+    "straight ashi",
+    "standard ashi"
+   ]
+  },
+  {
+   "name": "baby bolo",
+   "also": []
+  },
+  {
+   "name": "back control",
+   "also": [
+    "back mount",
+    "taking the back",
+    "back take",
+    "pegada nas costas",
+    "las espaldas",
+    "costas"
+   ]
+  },
+  {
+   "name": "backside 50/50",
+   "also": [
+    "back side 50/50",
+    "backside fifty fifty"
+   ]
+  },
+  {
+   "name": "backstep",
+   "also": [
+    "back step"
+   ]
+  },
+  {
+   "name": "banana split",
+   "also": [
+    "crotch ripper",
+    "spreader"
+   ]
+  },
+  {
+   "name": "baratoplata",
+   "also": [
+    "barato"
+   ]
+  },
+  {
+   "name": "base",
+   "also": [
+    "postura",
+    "posture"
+   ]
+  },
+  {
+   "name": "baseball bat choke",
+   "also": [
+    "baseball choke"
+   ]
+  },
+  {
+   "name": "berimbolo",
+   "also": [
+    "bolo",
+    "berimbolada"
+   ]
+  },
+  {
+   "name": "bicep slicer",
+   "also": [
+    "biceps slicer",
+    "bicep crusher",
+    "esmaga biceps"
+   ]
+  },
+  {
+   "name": "body lock pass",
+   "also": [
+    "body lock",
+    "bodylock"
+   ]
+  },
+  {
+   "name": "body lock takedown",
+   "also": [
+    "body lock"
+   ]
+  },
+  {
+   "name": "body triangle",
+   "also": [
+    "body tri"
+   ]
+  },
+  {
+   "name": "bow and arrow",
+   "also": [
+    "bow and arrow choke"
+   ]
+  },
+  {
+   "name": "bridge",
+   "also": [
+    "ponte",
+    "upa"
+   ]
+  },
+  {
+   "name": "butterfly guard",
+   "also": [
+    "butterfly",
+    "hooks guard",
+    "guarda borboleta",
+    "gancho"
+   ]
+  },
+  {
+   "name": "calf slicer",
+   "also": [
+    "calf crusher",
+    "calf crush",
+    "calf slice",
+    "esmaga panturrilha"
+   ]
+  },
+  {
+   "name": "chair sit",
+   "also": [
+    "chair sit back take"
+   ]
+  },
+  {
+   "name": "choke",
+   "also": [
+    "estrangulamento",
+    "estrangulacion",
+    "jime",
+    "shime waza",
+    "strangle"
+   ]
+  },
+  {
+   "name": "clock choke",
+   "also": []
+  },
+  {
+   "name": "closed guard",
+   "also": [
+    "full guard",
+    "guarda fechada",
+    "guardia cerrada"
+   ]
+  },
+  {
+   "name": "collar grip",
+   "also": [
+    "gola",
+    "eri"
+   ]
+  },
+  {
+   "name": "collar sleeve",
+   "also": [
+    "collar and sleeve",
+    "collar sleeve guard"
+   ]
+  },
+  {
+   "name": "collar tie",
+   "also": [
+    "collar tie up"
+   ]
+  },
+  {
+   "name": "crab ride",
+   "also": [
+    "crab"
+   ]
+  },
+  {
+   "name": "cross ashi",
+   "also": [
+    "cross ashi garami",
+    "50/50 cross ashi"
+   ]
+  },
+  {
+   "name": "cross collar choke",
+   "also": [
+    "cross choke",
+    "juji jime",
+    "x choke",
+    "estrangulamento cruzado",
+    "gola cruzada"
+   ]
+  },
+  {
+   "name": "crucifix",
+   "also": [
+    "crucifix position"
+   ]
+  },
+  {
+   "name": "darce",
+   "also": [
+    "d'arce",
+    "brabo choke",
+    "brabo"
+   ]
+  },
+  {
+   "name": "de ashi barai",
+   "also": [
+    "foot sweep",
+    "de ashi harai"
+   ]
+  },
+  {
+   "name": "de la riva",
+   "also": [
+    "dlr",
+    "de la riva guard",
+    "guarda de la riva"
+   ]
+  },
+  {
+   "name": "deep half guard",
+   "also": [
+    "deep half"
+   ]
+  },
+  {
+   "name": "double leg",
+   "also": [
+    "double leg takedown",
+    "morote gari",
+    "baiana",
+    "double"
+   ]
+  },
+  {
+   "name": "double under pass",
+   "also": [
+    "double under",
+    "double unders",
+    "stack pass"
+   ]
+  },
+  {
+   "name": "duck under",
+   "also": [
+    "duckunder"
+   ]
+  },
+  {
+   "name": "elbow knee escape",
+   "also": [
+    "elbow escape",
+    "knee elbow escape"
+   ]
+  },
+  {
+   "name": "electric chair",
+   "also": [
+    "electric chair sweep"
+   ]
+  },
+  {
+   "name": "escape",
+   "also": [
+    "fuga",
+    "saida",
+    "escapada"
+   ]
+  },
+  {
+   "name": "estima lock",
+   "also": [
+    "estima",
+    "foot lock from top"
+   ]
+  },
+  {
+   "name": "ezekiel",
+   "also": [
+    "sode guruma jime",
+    "ezequiel",
+    "estrangulamento ezequiel"
+   ]
+  },
+  {
+   "name": "float pass",
+   "also": []
+  },
+  {
+   "name": "flower sweep",
+   "also": [
+    "pendulum sweep",
+    "pendulum"
+   ]
+  },
+  {
+   "name": "front headlock",
+   "also": [
+    "front head lock",
+    "front head",
+    "gravata",
+    "gravata frontal"
+   ]
+  },
+  {
+   "name": "gable grip",
+   "also": [
+    "s grip",
+    "palm to palm"
+   ]
+  },
+  {
+   "name": "gogoplata",
+   "also": [
+    "gogo"
+   ]
+  },
+  {
+   "name": "granby roll",
+   "also": [
+    "granby"
+   ]
+  },
+  {
+   "name": "grip",
+   "also": [
+    "pegada",
+    "agarre",
+    "kumikata",
+    "grip fighting"
+   ]
+  },
+  {
+   "name": "guard pass",
+   "also": [
+    "passagem",
+    "passagem de guarda",
+    "pasaje de guardia",
+    "pass the guard",
+    "passing the guard"
+   ]
+  },
+  {
+   "name": "guillotine",
+   "also": [
+    "front headlock choke",
+    "mae hadaka jime",
+    "guilhotina",
+    "guillotina"
+   ]
+  },
+  {
+   "name": "half butterfly",
+   "also": [
+    "half guard butterfly",
+    "butterfly half"
+   ]
+  },
+  {
+   "name": "half guard",
+   "also": [
+    "meia guarda",
+    "media guardia"
+   ]
+  },
+  {
+   "name": "harai goshi",
+   "also": [
+    "sweeping hip throw",
+    "haraigoshi"
+   ]
+  },
+  {
+   "name": "headlock",
+   "also": [
+    "gravata",
+    "kesa gatame"
+   ]
+  },
+  {
+   "name": "headquarters",
+   "also": [
+    "hq",
+    "hq position",
+    "headquarters position"
+   ]
+  },
+  {
+   "name": "heel hook",
+   "also": [
+    "heelhook",
+    "kakato",
+    "chave de calcanhar",
+    "gancho de talon"
+   ]
+  },
+  {
+   "name": "hip bump sweep",
+   "also": [
+    "hip bump",
+    "bump sweep"
+   ]
+  },
+  {
+   "name": "hip escape",
+   "also": [
+    "fuga de quadril",
+    "ebi"
+   ]
+  },
+  {
+   "name": "imanari roll",
+   "also": [
+    "imanari"
+   ]
+  },
+  {
+   "name": "inside heel hook",
+   "also": [
+    "inside heel"
+   ]
+  },
+  {
+   "name": "inside sankaku",
+   "also": [
+    "honey hole",
+    "saddle",
+    "inside senkaku",
+    "411",
+    "4 11"
+   ]
+  },
+  {
+   "name": "japanese necktie",
+   "also": []
+  },
+  {
+   "name": "john wayne sweep",
+   "also": [
+    "john wayne"
+   ]
+  },
+  {
+   "name": "joint lock",
+   "also": [
+    "chave",
+    "llave",
+    "kansetsu waza"
+   ]
+  },
+  {
+   "name": "k guard",
+   "also": [
+    "k-guard",
+    "kguard"
+   ]
+  },
+  {
+   "name": "kata guruma",
+   "also": [
+    "fireman's carry",
+    "firemans carry"
+   ]
+  },
+  {
+   "name": "kesa gatame",
+   "also": [
+    "scarf hold",
+    "kesa"
+   ]
+  },
+  {
+   "name": "kimura",
+   "also": [
+    "double wrist lock",
+    "reverse ude garami",
+    "chicken wing",
+    "chave kimura"
+   ]
+  },
+  {
+   "name": "kimura trap",
+   "also": [
+    "kimura grip",
+    "figure four grip"
+   ]
+  },
+  {
+   "name": "kiss of the dragon",
+   "also": [
+    "kotd"
+   ]
+  },
+  {
+   "name": "knee cut",
+   "also": [
+    "knee slice",
+    "knee slide",
+    "knee cut pass",
+    "joelho cruzado",
+    "knee through"
+   ]
+  },
+  {
+   "name": "knee on belly",
+   "also": [
+    "knee on stomach",
+    "knee mount",
+    "knee ride",
+    "joelho na barriga",
+    "rodilla en el estomago"
+   ]
+  },
+  {
+   "name": "kneebar",
+   "also": [
+    "knee bar",
+    "hiza juji gatame",
+    "chave de joelho",
+    "llave de rodilla"
+   ]
+  },
+  {
+   "name": "kosoto gari",
+   "also": [
+    "kosoto",
+    "ko soto gari",
+    "minor outer reap"
+   ]
+  },
+  {
+   "name": "kouchi gari",
+   "also": [
+    "kouchi",
+    "ko uchi gari",
+    "minor inner reap"
+   ]
+  },
+  {
+   "name": "kuzushi",
+   "also": [
+    "off balancing",
+    "off balance"
+   ]
+  },
+  {
+   "name": "lasso guard",
+   "also": [
+    "lasso"
+   ]
+  },
+  {
+   "name": "leg drag",
+   "also": [
+    "leg drag pass"
+   ]
+  },
+  {
+   "name": "leg lock",
+   "also": [
+    "leglock",
+    "leg locks",
+    "leglocks",
+    "ashi waza"
+   ]
+  },
+  {
+   "name": "lockdown",
+   "also": [
+    "lock down",
+    "electric chair"
+   ]
+  },
+  {
+   "name": "long step",
+   "also": [
+    "long step pass",
+    "backstep pass"
+   ]
+  },
+  {
+   "name": "loop choke",
+   "also": []
+  },
+  {
+   "name": "matrix",
+   "also": [
+    "matrix back take"
+   ]
+  },
+  {
+   "name": "monoplata",
+   "also": []
+  },
+  {
+   "name": "mount",
+   "also": [
+    "full mount",
+    "tate shiho gatame",
+    "montada",
+    "montado"
+   ]
+  },
+  {
+   "name": "mounted triangle",
+   "also": [
+    "mount triangle"
+   ]
+  },
+  {
+   "name": "mussolini lock",
+   "also": [
+    "mussolini"
+   ]
+  },
+  {
+   "name": "no gi",
+   "also": [
+    "nogi",
+    "no-gi"
+   ]
+  },
+  {
+   "name": "north south",
+   "also": [
+    "north-south",
+    "kami shiho gatame",
+    "norte sul",
+    "norte sur"
+   ]
+  },
+  {
+   "name": "north south choke",
+   "also": [
+    "north south strangle"
+   ]
+  },
+  {
+   "name": "old school sweep",
+   "also": []
+  },
+  {
+   "name": "omoplata",
+   "also": [
+    "ashi sankaku garami",
+    "sankaku garami",
+    "omo plata"
+   ]
+  },
+  {
+   "name": "open guard",
+   "also": [
+    "guarda aberta",
+    "guardia abierta"
+   ]
+  },
+  {
+   "name": "osoto gari",
+   "also": [
+    "osoto",
+    "o soto gari",
+    "major outer reap",
+    "o-soto-gari"
+   ]
+  },
+  {
+   "name": "ouchi gari",
+   "also": [
+    "ouchi",
+    "o uchi gari",
+    "major inner reap",
+    "inside trip"
+   ]
+  },
+  {
+   "name": "outside ashi",
+   "also": [
+    "outside ashi garami",
+    "411 position"
+   ]
+  },
+  {
+   "name": "outside heel hook",
+   "also": [
+    "outside heel"
+   ]
+  },
+  {
+   "name": "over under pass",
+   "also": [
+    "over under",
+    "over-under"
+   ]
+  },
+  {
+   "name": "overhook",
+   "also": [
+    "over hook",
+    "whizzer"
+   ]
+  },
+  {
+   "name": "pants grip",
+   "also": [
+    "calca",
+    "pantalon"
+   ]
+  },
+  {
+   "name": "peruvian necktie",
+   "also": []
+  },
+  {
+   "name": "rear naked choke",
+   "also": [
+    "mata leao",
+    "hadaka jime",
+    "rnc",
+    "lion killer",
+    "mataleao",
+    "estrangulamento pelas costas",
+    "mata leon",
+    "estrangulacion por la espalda"
+   ]
+  },
+  {
+   "name": "reverse de la riva",
+   "also": [
+    "rdlr",
+    "reverse dlr",
+    "reverse de la riva guard"
+   ]
+  },
+  {
+   "name": "reverse kesa",
+   "also": [
+    "reverse scarf hold",
+    "ushiro kesa gatame"
+   ]
+  },
+  {
+   "name": "rubber guard",
+   "also": [
+    "mission control",
+    "new york",
+    "rubber"
+   ]
+  },
+  {
+   "name": "s mount",
+   "also": [
+    "s-mount"
+   ]
+  },
+  {
+   "name": "scissor sweep",
+   "also": [
+    "scissors sweep"
+   ]
+  },
+  {
+   "name": "seatbelt",
+   "also": [
+    "seat belt",
+    "harness"
+   ]
+  },
+  {
+   "name": "seated guard",
+   "also": [
+    "sitting guard",
+    "sit up guard"
+   ]
+  },
+  {
+   "name": "seoi nage",
+   "also": [
+    "shoulder throw",
+    "seoinage",
+    "ippon seoi nage",
+    "morote seoi nage"
+   ]
+  },
+  {
+   "name": "shrimp",
+   "also": [
+    "hip escape",
+    "shrimping"
+   ]
+  },
+  {
+   "name": "sickle sweep",
+   "also": [
+    "sickle"
+   ]
+  },
+  {
+   "name": "side control",
+   "also": [
+    "side mount",
+    "cross side",
+    "hundred kilos",
+    "100 kilos",
+    "yoko shiho gatame",
+    "cem quilos",
+    "cien kilos",
+    "100 quilos"
+   ]
+  },
+  {
+   "name": "single leg",
+   "also": [
+    "single leg takedown",
+    "single"
+   ]
+  },
+  {
+   "name": "single leg x",
+   "also": [
+    "single x",
+    "slx",
+    "ashi garami"
+   ]
+  },
+  {
+   "name": "sleeve grip",
+   "also": [
+    "manga",
+    "sode"
+   ]
+  },
+  {
+   "name": "smash pass",
+   "also": [
+    "half guard smash"
+   ]
+  },
+  {
+   "name": "snap down",
+   "also": [
+    "snapdown"
+   ]
+  },
+  {
+   "name": "sode guruma jime",
+   "also": [
+    "ezekiel"
+   ]
+  },
+  {
+   "name": "spider guard",
+   "also": [
+    "spider",
+    "guarda aranha",
+    "guardia arana"
+   ]
+  },
+  {
+   "name": "stand up",
+   "also": [
+    "levantada tecnica",
+    "technical stand up"
+   ]
+  },
+  {
+   "name": "straight ankle lock",
+   "also": [
+    "straight foot lock",
+    "footlock",
+    "ankle lock",
+    "achilles lock",
+    "ashi hishigi",
+    "chave de pe",
+    "llave de tobillo"
+   ]
+  },
+  {
+   "name": "submission",
+   "also": [
+    "finalizacao",
+    "finalizacion",
+    "sumision",
+    "tap"
+   ]
+  },
+  {
+   "name": "sumi gaeshi",
+   "also": [
+    "corner reversal",
+    "sumigaeshi"
+   ]
+  },
+  {
+   "name": "supine guard",
+   "also": [
+    "on your back guard"
+   ]
+  },
+  {
+   "name": "sweep",
+   "also": [
+    "raspagem",
+    "raspa",
+    "barrida",
+    "reversal"
+   ]
+  },
+  {
+   "name": "tai otoshi",
+   "also": [
+    "body drop"
+   ]
+  },
+  {
+   "name": "takedown",
+   "also": [
+    "queda",
+    "derribo",
+    "derribe",
+    "nage waza",
+    "throw"
+   ]
+  },
+  {
+   "name": "tani otoshi",
+   "also": [
+    "valley drop",
+    "taniotoshi"
+   ]
+  },
+  {
+   "name": "tarikoplata",
+   "also": [
+    "tariko"
+   ]
+  },
+  {
+   "name": "technical mount",
+   "also": [
+    "tech mount"
+   ]
+  },
+  {
+   "name": "technical stand up",
+   "also": [
+    "technical standup",
+    "stand up in base"
+   ]
+  },
+  {
+   "name": "the truck",
+   "also": [
+    "truck"
+   ]
+  },
+  {
+   "name": "the twister",
+   "also": [
+    "twister"
+   ]
+  },
+  {
+   "name": "toe hold",
+   "also": [
+    "toehold",
+    "figure four foot lock",
+    "chave de dedo"
+   ]
+  },
+  {
+   "name": "tomoe nage",
+   "also": [
+    "tomoe",
+    "circle throw"
+   ]
+  },
+  {
+   "name": "torreando",
+   "also": [
+    "toreando",
+    "bullfighter",
+    "bull fighter",
+    "toreando pass",
+    "toureando",
+    "toreada",
+    "torreada"
+   ]
+  },
+  {
+   "name": "trap and roll",
+   "also": [
+    "upa",
+    "bridge and roll"
+   ]
+  },
+  {
+   "name": "triangle",
+   "also": [
+    "sankaku",
+    "sankaku jime",
+    "triangle choke",
+    "triangulo"
+   ]
+  },
+  {
+   "name": "tripod sweep",
+   "also": [
+    "tripod"
+   ]
+  },
+  {
+   "name": "turtle",
+   "also": [
+    "turtle position",
+    "all fours",
+    "tartaruga",
+    "tortuga",
+    "kame"
+   ]
+  },
+  {
+   "name": "twister",
+   "also": [
+    "spine lock",
+    "twister side control"
+   ]
+  },
+  {
+   "name": "two on one",
+   "also": [
+    "2 on 1",
+    "russian tie",
+    "arm drag grip"
+   ]
+  },
+  {
+   "name": "uchi mata",
+   "also": [
+    "uchimata",
+    "inner thigh throw"
+   ]
+  },
+  {
+   "name": "ude gatame",
+   "also": [
+    "straight arm lock"
+   ]
+  },
+  {
+   "name": "underhook",
+   "also": [
+    "under hook"
+   ]
+  },
+  {
+   "name": "von flue choke",
+   "also": [
+    "von flue"
+   ]
+  },
+  {
+   "name": "waiter sweep",
+   "also": [
+    "waiter"
+   ]
+  },
+  {
+   "name": "williams guard",
+   "also": [
+    "shoulder clamp",
+    "shoulder clamp guard",
+    "williams"
+   ]
+  },
+  {
+   "name": "worm guard",
+   "also": [
+    "worm"
+   ]
+  },
+  {
+   "name": "wrist lock",
+   "also": [
+    "kote gaeshi",
+    "wristlock",
+    "chave de pulso",
+    "mao de vaca"
+   ]
+  },
+  {
+   "name": "x guard",
+   "also": [
+    "x-guard",
+    "guarda x"
+   ]
+  },
+  {
+   "name": "x pass",
+   "also": [
+    "x-pass"
+   ]
+  },
+  {
+   "name": "z guard",
+   "also": [
+    "knee shield",
+    "knee shield half guard",
+    "z-guard"
+   ]
+  }
+ ],
+ "fix": {
+  "abcc": "adcc",
+  "agcc": "adcc",
+  "aiyatsu": "ai yotsu",
+  "aiyotsu": "ai yotsu",
+  "akizushi": "kuzushi",
+  "amote": "omote",
+  "anarimi": "an irimi",
+  "anashi": "an ashi",
+  "arimi": "irimi",
+  "aromi": "irimi",
+  "arumi": "irimi",
+  "ashigarami": "ashi garami",
+  "ashigurami": "ashi garami",
+  "ashiguramis": "ashi garamis",
+  "ashiguro": "ashi garami",
+  "ashiro": "ushiro",
+  "ashiwaza": "ashi waza",
+  "ashiwazas": "ashi wazas",
+  "asoto": "o soto",
+  "asumageshi": "sumi gaeshi",
+  "asumegishi": "a sumi gaeshi",
+  "atoshi": "otoshi",
+  "ayatsu": "ai yotsu",
+  "ayatsu's": "ai yotsu's",
+  "ayotsu": "ai yotsu",
+  "ayozu": "ai yotsu",
+  "bonflucho": "von flue choke",
+  "bonflue": "von flue",
+  "catagatami": "kata gatame",
+  "chaitoshi": "tai otoshi",
+  "choiba": "choi bar",
+  "cosodo": "kosoto",
+  "crossashi": "cross ashi",
+  "crossfence": "crossface",
+  "daoshi": "taoshi",
+  "darcer": "darce",
+  "darse": "darce",
+  "deashi": "de ashi",
+  "diashi": "de ashi",
+  "diashis": "de ashis",
+  "diasi": "de ashi",
+  "diyashi": "de ashi",
+  "doshi": "taoshi",
+  "doushi": "taoshi",
+  "eishi": "gaeshi",
+  "eminari": "imanari",
+  "enogi": "in nogi",
+  "eshi": "gaeshi",
+  "evenari": "imanari",
+  "fuichi": "ko uchi",
+  "garam": "garami",
+  "garuma": "guruma",
+  "gatami": "gatame",
+  "gatamis": "gatames",
+  "gattami": "gatame",
+  "geishi": "gaeshi",
+  "geishis": "gaeshis",
+  "geishu": "gaeshi",
+  "geshi": "gaeshi",
+  "geshis": "gaeshis",
+  "gime": "jime",
+  "gipans": "gi pants",
+  "gitami": "gatame",
+  "giyaku": "gyaku",
+  "goroma": "guruma",
+  "goruma": "guruma",
+  "grambies": "granbys",
+  "gramby": "granby",
+  "grambying": "granbying",
+  "grambys": "granbys",
+  "gravevine": "grapevine",
+  "gruma": "guruma",
+  "hantaisenkaku": "hantai sankaku",
+  "harae": "harai",
+  "haraigoshi": "harai goshi",
+  "haraigoshis": "harai goshis",
+  "hashi": "ashi",
+  "heapscape": "hip escape",
+  "hipscape": "hip escape",
+  "hirae": "harai",
+  "hiraegoshi": "harai goshi",
+  "hiragoshi": "harai goshi",
+  "hirai": "harai",
+  "hisa": "hiza",
+  "hisagaruma": "hiza guruma",
+  "hisagoroma": "hiza guruma",
+  "hisagoruma": "hiza guruma",
+  "hisaguruma": "hiza guruma",
+  "hisakuruma": "hiza guruma",
+  "hisakurumas": "hiza gurumas",
+  "hisi": "hiza",
+  "hisogoruma": "hiza guruma",
+  "hisu": "hiza",
+  "hizaguruma": "hiza guruma",
+  "hizoguruma": "hiza guruma",
+  "hizugatame": "hiza gatame",
+  "hizuguruma": "hiza guruma",
+  "hontai": "hantai",
+  "hoshiro": "ushiro",
+  "huichi": "ko uchi",
+  "hurai": "harai",
+  "ibdf": "ibjjf",
+  "ibgf": "ibjjf",
+  "ibggf": "ibjjf",
+  "ibgjf": "ibjjf",
+  "ibjdf": "ibjjf",
+  "ibjf": "ibjjf",
+  "ibjj": "ibjjf",
+  "idgf": "ibjjf",
+  "imageshi's": "sumi gaeshi's",
+  "iminari": "imanari",
+  "inogi": "in nogi",
+  "iotsu": "ai yotsu",
+  "ipgf": "ibjjf",
+  "ipjf": "ibjjf",
+  "ipon": "ippon",
+  "iptdf": "ibjjf",
+  "irumi": "irimi",
+  "ishi": "gaeshi",
+  "isumegashi": "sumi gaeshi",
+  "izakuruma": "hiza guruma",
+  "jiga": "jigo",
+  "jigatai": "jigotai",
+  "jimei": "jime",
+  "jinjutsu": "jiu jitsu",
+  "jiva": "riva",
+  "joiba": "choi bar",
+  "juditsu": "jujitsu",
+  "jujigatame": "juji gatame",
+  "jujime": "juji jime",
+  "jujji": "juji",
+  "jyuti": "juji",
+  "kabisu": "kibisu",
+  "kachiki": "kuchiki",
+  "kagatame": "kata gatame",
+  "kagatame's": "kata gatame's",
+  "kagatames": "kata gatames",
+  "kagetame": "kata gatame",
+  "kaitoshi": "tai otoshi",
+  "kakatame": "kata gatame",
+  "kaki": "kata",
+  "kakutame": "kata gatame",
+  "kamura": "kimura",
+  "kankyoku": "kenka yotsu",
+  "karagatame": "kata gatame",
+  "karagoruma": "kata guruma",
+  "karasashi": "cross ashi",
+  "karashashigurami": "cross ashi garami",
+  "karigatame": "kata gatame",
+  "kariotami": "kata gatame",
+  "kariyatame": "kata gatame",
+  "katagatame": "kata gatame",
+  "katakatame": "kata gatame",
+  "katakuruma": "kata guruma",
+  "kazushi": "kuzushi",
+  "kazushis": "kuzushis",
+  "kegiatsu": "kenka yotsu",
+  "keisei": "kesa",
+  "keisugatame": "kesa gatame",
+  "kekiatsu": "kenka yotsu",
+  "kenkaiyatsu": "kenka yotsu",
+  "kenki": "kenka",
+  "kenkiatsu": "kenka yotsu",
+  "kenkiyoshi": "kenka yotsu",
+  "kenkyatsu": "kenka yotsu",
+  "kenkyosu": "kenka yotsu",
+  "kenkyotsu": "kenka yotsu",
+  "kese": "kesa",
+  "kibura": "kimura",
+  "kibutsu": "kibisu",
+  "kichiki": "kuchiki",
+  "kikiatsu": "kenka yotsu",
+  "kinkyatsu": "kenka yotsu",
+  "kiza": "hiza",
+  "kizakuruma": "hiza guruma",
+  "kizua": "kuzure",
+  "kizugatame": "kesa gatame",
+  "kizuguruma": "hiza guruma",
+  "kizuha": "kuzure",
+  "kizura": "kuzure",
+  "kizushi": "kuzushi",
+  "kochis": "ko uchis",
+  "kogi": "komi",
+  "koichi's": "ko uchi's",
+  "koishi": "ko uchi",
+  "konchi": "kouchi",
+  "kosato": "ko soto",
+  "kosodo": "kosoto",
+  "kosoho": "kosoto",
+  "kosori": "kosoto",
+  "kosorigaki": "ko soto gake",
+  "kosorigari": "ko soto gari",
+  "kosoro": "kosoto",
+  "kosota": "ko soto",
+  "kosuto": "kosoto",
+  "kouji": "ko uchi",
+  "kubisu": "kibisu",
+  "kubitsugeishi": "kibisu gaeshi",
+  "kuhichi": "ko uchi",
+  "kuichi": "kouchi",
+  "kuichis": "ko uchis",
+  "kuiichi": "ko uchi",
+  "kuromi": "komi",
+  "kurosashi": "cross ashi",
+  "kurosashi's": "cross ashi's",
+  "kusada": "ko soto",
+  "kusara": "kesa",
+  "kusato": "ko soto",
+  "kusoto": "kosoto",
+  "kuuchi": "ko uchi",
+  "kuzote": "ko soto",
+  "kuzoto": "ko soto",
+  "kuzua": "kuzure",
+  "kuzura": "kuzure",
+  "kuzuto": "ko soto",
+  "makikobe": "maki komi",
+  "marimi": "irimi",
+  "marote": "morote",
+  "marute": "morote",
+  "mataleon": "mata leao",
+  "merimi": "irimi",
+  "monoplata": "omoplata",
+  "monoplatas": "omoplatas",
+  "monoplatus": "omoplatas",
+  "motai": "omote",
+  "motesankaku": "omote sankaku",
+  "nogoshi": "o goshi",
+  "ogoshi": "o goshi",
+  "oichi": "ouchi",
+  "oji": "ouchi",
+  "okusumi": "yoko sumi",
+  "omopata": "omoplata",
+  "omoplotch": "omoplata",
+  "omplatas": "omoplatas",
+  "oogoshi": "o goshi",
+  "orochigari": "o uchi gari",
+  "oshira": "ushiro",
+  "oshiras": "ushiros",
+  "oshiro": "ushiro",
+  "otsu": "yotsu",
+  "otsu's": "yotsu's",
+  "ouji": "ouchi",
+  "quichi": "ko uchi",
+  "raigoshi": "harai goshi",
+  "rebombles": "repummels",
+  "reimi": "irimi",
+  "repobble": "repummel",
+  "repoddle": "repummel",
+  "repombling": "repummeling",
+  "repomel": "repummel",
+  "rikoplata": "tarikoplata",
+  "rimbolo": "berimbolo",
+  "rimi": "irimi",
+  "sakaku": "sankaku",
+  "saoi": "seoi",
+  "sarugari": "soto gari",
+  "sasai": "sasae",
+  "sasai's": "sasae's",
+  "sase": "sasae",
+  "sayanagi": "seoi nage",
+  "sayanagis": "seoi nages",
+  "seianage": "seoi nage",
+  "seianagi": "seoi nage",
+  "seianate": "seoi nage",
+  "seinagi": "seoi nage",
+  "seinagis": "seoi nages",
+  "seionage": "seoi nage",
+  "semigashi": "sumi gaeshi",
+  "semigeshi": "sumi gaeshi",
+  "senage": "seoi nage",
+  "senagi": "seoi nage",
+  "senanagi": "seoi nage",
+  "senkaku": "sankaku",
+  "sentaku": "sankaku",
+  "senzaku": "sankaku",
+  "seonagi": "seoi nage",
+  "shigarami": "ashi garami",
+  "shigurami": "ashi garami",
+  "shimageshi": "sumi gaeshi",
+  "shirosunkaku": "ushiro sankaku",
+  "shizun": "shizen",
+  "shizuntai": "shizentai",
+  "shumageshi": "sumi gaeshi",
+  "shurei": "shoelace",
+  "simageshi": "sumi gaeshi",
+  "simagishi": "sumi gaeshi",
+  "simgechi": "sumi gaeshi",
+  "simieshi": "sumi gaeshi",
+  "simigashi": "sumi gaeshi",
+  "simigation": "sumi gaeshi",
+  "simpan": "supine",
+  "simpine": "supine",
+  "simpines": "supine",
+  "simpon": "supine",
+  "sinage": "seoi nage",
+  "sinkaku": "sankaku",
+  "stranglehand": "strangle hand",
+  "subigashibi": "sumi gaeshi",
+  "submigation": "sumi gaeshi",
+  "suigeshi": "sumi gaeshi",
+  "sumagation": "sumi gaeshi",
+  "sumageishi": "sumi gaeshi",
+  "sumageshi": "sumi gaeshi",
+  "sumageshis": "sumi gaeshis",
+  "sumegashi": "sumi gaeshi",
+  "sumegashis": "sumi gaeshis",
+  "sumegeshi": "sumi gaeshi",
+  "sumegeshi's": "sumi gaeshi's",
+  "sumegeshis": "sumi gaeshis",
+  "sumegichi": "sumi gaeshi",
+  "sumegishi": "sumi gaeshi",
+  "sumegishis": "sumi gaeshis",
+  "sumieshi": "sumi gaeshi",
+  "sumieshi's": "sumi gaeshi's",
+  "sumigachi": "sumi gaeshi",
+  "sumigaeshi": "sumi gaeshi",
+  "sumigahishi": "sumi gaeshi",
+  "sumigashi": "sumi gaeshi",
+  "sumigashio": "sumi gaeshi",
+  "sumigashis": "sumi gaeshis",
+  "sumigation": "sumi gaeshi",
+  "sumigations": "sumi gaeshis",
+  "sumigayashi": "sumi gaeshi",
+  "sumigeishi": "sumi gaeshi",
+  "sumigenshi": "sumi gaeshi",
+  "sumigeshi": "sumi gaeshi",
+  "sumigeshis": "sumi gaeshis",
+  "sumigichis": "sumi gaeshis",
+  "sumigishi": "sumi gaeshi",
+  "sumigishi's": "sumi gaeshi's",
+  "sumigishis": "sumi gaeshis",
+  "sumiguchi": "sumi gaeshi",
+  "sumpan": "supine",
+  "sumphine": "supine",
+  "sumppan": "supine",
+  "sumugeshi": "sumi gaeshi",
+  "sumurgation": "sumi gaeshi",
+  "sungeishi": "sumi gaeshi",
+  "surikami": "tsurikomi",
+  "surikomi": "tsurikomi",
+  "surmigation": "sumi gaeshi",
+  "surukomi": "tsurikomi",
+  "susai": "sasae",
+  "taekyoshi": "tai otoshi",
+  "taitoshi": "tai otoshi",
+  "taitoshis": "tai otoshis",
+  "taiyatoshi": "tai otoshi",
+  "taiyatoshis": "tai otoshis",
+  "taiyotoshi": "tai otoshi",
+  "takatame": "kata gatame",
+  "takatames": "kata gatames",
+  "taketame": "kata gatame",
+  "tamanagi": "tomoe nage",
+  "tane": "tani",
+  "tarika": "tariko",
+  "tariqa": "tarikoplata",
+  "tatoshi": "tai otoshi",
+  "tegatame": "te gatame",
+  "tegiruma": "te guruma",
+  "teguazas": "te wazas",
+  "teguruma": "te guruma",
+  "teiwaza": "te waza",
+  "temi": "sutemi",
+  "terika": "tariko",
+  "terikoplata": "tarikoplata",
+  "toeshi": "otoshi",
+  "tomainage": "tomoe nage",
+  "tomanage": "tomoe nage",
+  "tomanages": "tomoe nages",
+  "tomanagi": "tomoe nage",
+  "tomanagis": "tomoe nages",
+  "tomaragi": "tomoe nage",
+  "tomenage": "tomoe nage",
+  "tomodagi": "tomoe nage",
+  "tomoenage": "tomoe nage",
+  "tomohagi": "tomoe nage",
+  "tomoi": "tomoe",
+  "tomoinage": "tomoe nage",
+  "tomoinagi": "tomoe nage",
+  "tomonade": "tomoe nage",
+  "tomonaga": "tomoe nage",
+  "tomonage": "tomoe nage",
+  "tomonagi": "tomoe nage",
+  "tomonagi's": "tomoe nage's",
+  "tomonagis": "tomoe nages",
+  "tomonaki": "tomoe nage",
+  "tomoyanage": "tomoe nage",
+  "tomoyanagi": "tomoe nage",
+  "toriando": "torreando",
+  "toriandos": "torreandos",
+  "toriko": "tariko",
+  "torreandas": "toreandos",
+  "torreandes": "toreandos",
+  "torreano": "torreando",
+  "torreon": "toreando",
+  "toshi": "otoshi",
+  "toshis": "otoshis",
+  "troiba": "choi bar",
+  "tsubageshi": "sumi gaeshi",
+  "tsukimi": "sutemi",
+  "tsumageshi": "sumi gaeshi",
+  "tsumageshi's": "sumi gaeshi's",
+  "tsumageshis": "sumi gaeshis",
+  "tsumegashi": "sumi gaeshi",
+  "tsumegishi": "sumi gaeshi",
+  "tsumgeshi": "sumi gaeshi",
+  "tsumigashi": "sumi gaeshi",
+  "tsumigeshi": "sumi gaeshi",
+  "tsumigeshi's": "sumi gaeshi's",
+  "tsumppan": "supine",
+  "tumainage": "tomoe nage",
+  "tumaragi": "tomoe nage",
+  "uchiki": "kuchiki",
+  "uchima": "uchi mata",
+  "uchimaras": "uchi matas",
+  "uchimatas": "uchi matas",
+  "udegatame": "ude gatame",
+  "udi": "ude",
+  "uji": "ude",
+  "ukegoshi": "uki goshi",
+  "ukewaza": "uki waza",
+  "ukiwaza": "uki waza",
+  "umiyashi": "urimi ashi",
+  "urai": "harai",
+  "uraigoshi": "harai goshi",
+  "urigatame": "ude gatame",
+  "urimi": "irimi",
+  "urumi": "irimi",
+  "ushimata": "uchi mata",
+  "ushiroi": "ushiro",
+  "ushirosenkaku": "ushiro sankaku",
+  "ushiru": "ushiro",
+  "wazari": "waza ari",
+  "wazus": "wazas",
+  "whizzerd": "whizzered",
+  "wizer": "waza",
+  "yamanari": "imanari",
+  "yashi": "ashi",
+  "yashihara": "ashi harai",
+  "yashiharai": "ashi harai",
+  "yashihirai": "de ashi harai",
+  "yatsu": "yotsu",
+  "yoka": "yoko",
+  "yoku": "yoko",
+  "yokusumi": "yoko sumi",
+  "yoshiro": "ushiro",
+  "yuji": "juji",
+  "yurimi": "urimi",
+  "zingaku": "sankaku"
+ }
+}
