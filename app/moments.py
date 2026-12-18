@@ -10,6 +10,11 @@ import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
+from .terms import norm, terms
+
+SKIP = {"the", "and", "for", "from", "with", "how", "what", "when", "you", "your", "into", "that", "this", "they",
+        "does", "can", "are", "about", "there", "then", "get", "out", "off", "show", "find"}
+
 YT_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com",
             "www.youtube-nocookie.com"}
 YT_ID = re.compile(r"^[\w-]{11}$")
@@ -147,3 +152,31 @@ class Moments:
         with self.lock:
             rows = self.db.execute("select * from moments where source=? order by start", (source,)).fetchall()
         return [dict(zip(self.COLS, r)) for r in rows]
+
+    def search(self, q, n=12):
+        """My moments whose note, tags or video title talk about the question. Every name of a move counts,
+        so a note saying keylock turns up when I search americana. Nothing here needs captions."""
+        names = [norm(x) for x in terms().names(terms().fix(q))]
+        # plain words too, cut back to their stem so passing finds pass
+        words = [re.sub(r"(ing|es|ed|s)$", "", w) if len(w) > 5 else w
+                 for w in norm(q).split() if len(w) > 2 and w not in SKIP]
+        if not names and not words:
+            return []
+        with self.lock:
+            rows = self.db.execute("select m.*, s.kind, s.key, s.title from moments m join sources s on s.id = m.source").fetchall()
+        out = []
+        for r in rows:
+            m = dict(zip(self.COLS + ("kind", "key", "title"), r))
+            hay = " " + norm(" ".join((m["note"], m["tags"], m["title"]))) + " "
+            mine = " " + norm(" ".join((m["note"], m["tags"]))) + " "
+            score = 0
+            for nm in names:
+                if f" {nm} " in hay:
+                    score += 3 if f" {nm} " in mine else 1
+            for w in words:
+                if f" {w}" in hay:
+                    score += 2 if f" {w}" in mine else 1
+            if score:
+                out.append((score, m))
+        out.sort(key=lambda x: (-x[0], -x[1]["updated_at"]))
+        return [m for _, m in out[:n]]
