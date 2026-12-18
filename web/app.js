@@ -30,6 +30,8 @@ $('#only').addEventListener('input', filtered);
 let token = localStorage.getItem('bjj_token') || '';
 // clip id to note, for every saved clip
 let saved = new Map();
+let voices = new Set();  // notes that have a recording, as c<clip> or m<moment>
+let voiceTo = 'the model service';  // where Write it out sends a recording
 
 async function api(path, opts = {}) {
   const headers = {...(opts.headers || {}), ...(token ? {Authorization: 'Bearer ' + token} : {})};
@@ -301,14 +303,91 @@ async function myMoments(bot, q, before) {
   before ? bot.insertBefore(box, before) : bot.append(box);
 }
 
+// a voice note on a saved clip or a moment. it records to the NAS, and only goes out to be written as text
+// after a yes every time. the text lands in the normal note, so it can be fixed by hand
+function voiceBox(item, addText) {
+  const box = div('voice');
+  let rec = null;
+  const draw = () => {
+    box.innerHTML = '';
+    if (rec) {
+      const stop = Object.assign(document.createElement('button'), {className: 'chip on', textContent: 'Stop recording'});
+      stop.onclick = () => rec.stop();
+      box.append(stop, div('note', 'Recording...'));
+      return;
+    }
+    if (!voices.has(item)) {
+      const go = Object.assign(document.createElement('button'), {className: 'chip', textContent: 'Voice note'});
+      go.onclick = start;
+      box.append(go);
+      return;
+    }
+    const audio = Object.assign(document.createElement('audio'), {controls: true, preload: 'none'});
+    api('/api/voice/' + item).then(r => r.blob()).then(b => audio.src = URL.createObjectURL(b)).catch(() => {});
+    const row = div('voiceRow');
+    const write = Object.assign(document.createElement('button'), {className: 'chip', textContent: 'Write it out'});
+    write.onclick = async () => {
+      if (!confirm(`Write it out sends this recording to ${voiceTo} to turn it into text. It stays on your NAS otherwise. Send it?`)) return;
+      write.disabled = true; write.textContent = 'Writing...';
+      try {
+        const r = await api(`/api/voice/${item}/text`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({send: true})});
+        const {text} = await r.json();
+        if (text) await addText(text);
+        write.textContent = 'Write it out';
+      } catch (x) { write.textContent = 'Write it out'; box.append(div('err', x.message)); }
+      write.disabled = false;
+    };
+    const again = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Record again'});
+    again.onclick = start;
+    const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete recording'});
+    del.onclick = async () => {
+      if (!confirm('Delete this recording? The written note stays.')) return;
+      await api(`/api/voice/${item}/delete`, {method: 'POST'});
+      voices.delete(item); draw();
+    };
+    row.append(write, again, del);
+    box.append(audio, row);
+  };
+  const start = async () => {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+    catch { box.append(div('err', 'the mic isnt available, check the browser lets this page use it')); return; }
+    const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const parts = [];
+    rec = new MediaRecorder(stream, type ? {mimeType: type} : {});
+    rec.ondataavailable = e => e.data.size && parts.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(parts, {type: rec.mimeType || type || 'audio/webm'});
+      rec = null;
+      try {
+        await api('/api/voice/' + item, {method: 'POST', headers: {'Content-Type': blob.type}, body: blob});
+        voices.add(item);
+      } catch (x) { box.append(div('err', x.message)); }
+      draw();
+    };
+    rec.start();
+    draw();
+  };
+  draw();
+  return box;
+}
+
 // the Save button and note box on a clip card
 function saveControls(card, hit) {
   const btn = card.querySelector('.save'), note = card.querySelector('.noteIn');
+  const voice = voiceBox('c' + hit.id, async text => {
+    note.value = (note.value.trim() ? note.value.trim() + ' ' : '') + text;
+    note.oninput();
+    await note.onchange();
+  });
+  note.after(voice);
   const show = () => {
     const on = saved.has(hit.id);
     btn.textContent = on ? '\u2605 Saved' : '\u2606 Save';
     btn.classList.toggle('on', on);
     note.hidden = !on;
+    voice.hidden = !on;
     if (on && document.activeElement !== note) note.value = saved.get(hit.id);
   };
   btn.onclick = async () => {
@@ -334,6 +413,7 @@ function saveControls(card, hit) {
 async function showSaved() {
   const [list, plans] = await Promise.all([api('/api/saved').then(r => r.json()), api('/api/plans').then(r => r.json())]);
   saved = new Map(list.map(c => [c.id, c.note]));
+  voices = new Set([...voices].filter(v => !v.startsWith('c')).concat(list.filter(c => c.voice).map(c => 'c' + c.id)));
   const bot = add(div('bot'));
   if (plans.length) {
     bot.append(div('note', 'Study plans'));
@@ -1125,6 +1205,10 @@ async function openSource(box, src, at) {
         <span class="momentText">${esc(m.note || (detailLine(m) ? '' : 'no note'))}${detailLine(m) ? `<span class="detailLine">${esc(detailLine(m))}</span>` : ''}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
         <button class="link edit">Edit</button><button class="link del">Delete</button>
         <select class="toFolder"><option value="">Add to folder</option></select>`;
+      row.append(voiceBox(m.id, async text => {
+        await post('/api/moments/' + m.id, {note: (m.note ? m.note + ' ' : '') + text});
+        drawList();
+      }));
       row.querySelector('.go').onclick = () => { p.seekTo(m.start, true); p.playVideo(); stopAt = m.end; };
       row.querySelector('.edit').onclick = () => { cur = {...m}; p.seekTo(m.start, true); draw(); mark.scrollIntoView({block: 'center'}); };
       row.querySelector('.del').onclick = async () => { await post('/api/moments/' + m.id + '/delete'); drawList(); };
@@ -1409,6 +1493,7 @@ $('#logout').onclick = () => {
 const start = () => Promise.all([
   api('/api/info').then(r => r.json()).then(i => $('#info').textContent = i.videos.toLocaleString() + ' videos, answers by ' + i.model),
   api('/api/saved').then(r => r.json()).then(list => saved = new Map(list.map(c => [c.id, c.note]))),
+  api('/api/voice').then(r => r.json()).then(v => { voices = new Set(v.items); voiceTo = v.to; }).catch(() => {}),
   showHome(),
   showToday(),
   showNew().catch(() => {}),

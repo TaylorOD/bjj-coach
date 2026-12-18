@@ -20,6 +20,8 @@ LLM_MODEL = os.environ.get("BJJ_LLM_MODEL", "gpt-4.1-mini")
 LLM_API_KEY = os.environ.get("BJJ_LLM_KEY") or os.environ.get("OPENAI_API_KEY", "none")
 # extra request fields as JSON, like {"reasoning_effort": "none"} for a local model
 LLM_EXTRA = json.loads(os.environ.get("BJJ_LLM_EXTRA", "{}"))
+# writing voice notes out as text. it goes to the same service as the coach, and only when I say yes
+TRANSCRIBE_MODEL = os.environ.get("BJJ_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
 
 # the scrypt hash of the one password, made with: python -m app.auth
 PASSWORD_HASH = os.environ.get("BJJ_PASSWORD_HASH", "")
