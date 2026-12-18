@@ -750,20 +750,40 @@ async function showMatch(id, at) {
     // not on YouTube, so it plays where it lives
     page.append(Object.assign(div(''), {innerHTML: watchOn(m.outside, m.clips.length ? 'look for the times below' : '')}));
   }
+  // the exchange around a moment: step back to the setup or on to the reaction, inside this match only
+  const timed = m.clips.filter(c => c.start !== null);
+  let cur = Math.max(0, timed.findIndex(c => c.start === at));
+  const steps = div('exchange');
   const list = div('momentList');
   list.append(div('note', m.clips.length ? `${m.clips.length} ${m.clips.length === 1 ? 'clip' : 'clips'} in this match` : 'No clips in this match yet.'));
+  const rows = new Map();
+  const go = (i, playIt = true) => {
+    if (i < 0 || i >= timed.length) return;
+    cur = i;
+    const c = timed[i];
+    list.querySelectorAll('.here').forEach(x => x.classList.remove('here'));
+    rows.get(c)?.classList.add('here');
+    if (p && playIt) { p.seekTo(Math.max(0, c.start - leadIn), true); p.playVideo(); }
+    const short = x => x ? `${stamp(x.start)} ${(x.text || '').slice(0, 70)}${(x.text || '').length > 70 ? '...' : ''}` : '';
+    steps.innerHTML = `<button class="chip back"${i ? '' : ' disabled'}>Step back</button>
+      <span class="stepNow"><b>${stamp(c.start)}</b> ${i + 1} of ${timed.length}</span>
+      <button class="chip fwd"${i < timed.length - 1 ? '' : ' disabled'}>Step forward</button>
+      ${timed[i - 1] ? `<div class="stepSide note">Setup: ${esc(short(timed[i - 1]))}</div>` : ''}
+      ${timed[i + 1] ? `<div class="stepSide note">Reaction: ${esc(short(timed[i + 1]))}</div>` : ''}`;
+    steps.querySelector('.back').onclick = () => go(cur - 1);
+    steps.querySelector('.fwd').onclick = () => go(cur + 1);
+  };
   for (const c of m.clips) {
-    const row = div('momentRow' + (at !== undefined && c.start === at ? ' here' : ''));
-    row.innerHTML = `<button class="link go"${p ? '' : ' disabled'}>${c.start === null ? '--' : stamp(c.start)}</button>
+    const row = div('momentRow');
+    rows.set(c, row);
+    row.innerHTML = `<button class="link go"${p || c.start !== null ? '' : ' disabled'}>${c.start === null ? '--' : stamp(c.start)}</button>
       <span class="momentText">${esc(c.text || 'no note')}${c.tags.length ? `<span class="exTags">${esc(c.tags.slice(0, 5).map(t => '#' + t).join(' '))}</span>` : ''}</span>`;
-    if (p && c.start !== null) row.querySelector('.go').onclick = () => {
-      list.querySelectorAll('.here').forEach(x => x.classList.remove('here'));
-      row.classList.add('here');
-      p.seekTo(Math.max(0, c.start - leadIn), true); p.playVideo();
-    };
+    if (c.start !== null) row.querySelector('.go').onclick = () => go(timed.indexOf(c));
     list.append(row);
   }
+  if (timed.length > 1) page.append(steps);
   page.append(list);
+  if (timed.length) go(cur, false);
   bot.scrollIntoView({block: 'start'});
 }
 

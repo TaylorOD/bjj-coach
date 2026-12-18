@@ -346,3 +346,8 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .compareMedia video, .compareMedia iframe { width:100%; height:100%; display:block; border:0 }
 .comparePane > .chip { justify-self:start }
 .likeText .sideBtn { justify-self:start; margin-top:4px; font-size:13px; padding:4px 10px }
+.exchange { display:grid; grid-template-columns:auto 1fr auto; gap:6px 10px; align-items:center; margin:10px 0 }
+.exchange .stepNow { text-align:center; font-size:14px; color:var(--soft) }
+.exchange .stepNow b { color:var(--ink) }
+.exchange .stepSide { grid-column:1 / -1; font-size:13px }
+.exchange .chip:disabled { opacity:.4 }
