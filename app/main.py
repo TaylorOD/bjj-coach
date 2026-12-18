@@ -27,7 +27,7 @@ from .evidence import Evidence
 from .daily import daily
 from .plans import make_plan
 from .store import Store
-from .moments import MATCH_FIELDS, Moments, parse_youtube
+from .moments import MATCH_FIELDS, POSITIONS, Moments, parse_youtube
 from .like import like_clip, like_example
 
 state = {}
@@ -459,7 +459,7 @@ def source(source_id: int):
     except KeyError:
         raise HTTPException(404, "no video with that id")
     games = state["examples"].on_youtube(src["key"]) if src["kind"] == "youtube" else []
-    return {**src, "moments": state["moments"].in_source(source_id), "matches": games}
+    return {**src, "moments": state["moments"].in_source(source_id), "matches": games, "positions": POSITIONS}
 
 
 class MatchIn(BaseModel):
@@ -480,14 +480,23 @@ def set_match(source_id: int, body: MatchIn):
         raise HTTPException(404, "no video with that id")
 
 
-class MomentIn(BaseModel):
+class MomentDetail(BaseModel):
+    """Where it starts and ends, the moves (more than one is fine), how they react, and attempt or finish."""
+    from_pos: str | None = Field(default=None, max_length=40)
+    moves: list[str] | None = Field(default=None, max_length=6)
+    reaction: str | None = Field(default=None, max_length=80)
+    to_pos: str | None = Field(default=None, max_length=40)
+    result: str | None = Field(default=None, pattern="^(|attempt|finish)$")
+
+
+class MomentIn(MomentDetail):
     start: float = Field(ge=0, le=36000)
     end: float = Field(ge=0, le=36000)
     note: str = Field(default="", max_length=2000)
     tags: str = Field(default="", max_length=500)
 
 
-class MomentEdit(BaseModel):
+class MomentEdit(MomentDetail):
     start: float | None = Field(default=None, ge=0, le=36000)
     end: float | None = Field(default=None, ge=0, le=36000)
     note: str | None = Field(default=None, max_length=2000)
@@ -497,7 +506,8 @@ class MomentEdit(BaseModel):
 @app.post("/api/sources/{source_id}/moments", dependencies=[Depends(logged_in)])
 def add_moment(source_id: int, body: MomentIn):
     try:
-        return state["moments"].add(source_id, body.start, body.end, body.note, body.tags)
+        detail = body.model_dump(include=set(MomentDetail.model_fields))
+        return state["moments"].add(source_id, body.start, body.end, body.note, body.tags, **detail)
     except KeyError:
         raise HTTPException(404, "no video with that id")
     except ValueError as e:

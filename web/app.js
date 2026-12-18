@@ -539,6 +539,14 @@ async function showLinks(url) {
   if (url) { f.url.value = url; f.requestSubmit(); } else f.url.focus();
 }
 
+// a moment's details in a line, like: half guard, armbar (juji gatame), they react with overhook (whizzer), finish, ends in mount.
+// what I typed shows next to the usual name when they differ
+function detailLine(m) {
+  const named = x => x.said && x.said.toLowerCase() !== x.name ? `${x.name} (${x.said})` : x.name;
+  return [m.from_pos, (m.moves || []).map(named).join(' and '), m.reaction ? 'they react with ' + named(m.reaction) : '',
+    m.result, m.to_pos ? 'ends in ' + m.to_pos : ''].filter(Boolean).join(', ');
+}
+
 // things that broke: my YouTube links that went away and saved clips we cant find. notes are never dropped
 async function showFixes() {
   const bot = add(div('bot fixes'));
@@ -845,7 +853,8 @@ async function openSource(box, src, at) {
     playerVars: {start: Math.floor(at || 0), playsinline: 1, rel: 0}});
   const now = () => p.getCurrentTime?.() || 0;
   // the moment being made or changed
-  let cur = {start: null, end: null, note: '', tags: '', id: null}, stopAt = null;
+  const blank = () => ({start: null, end: null, note: '', tags: '', id: null, from_pos: '', moves: [], reaction: null, to_pos: '', result: ''});
+  let cur = blank(), stopAt = null, positions = [];
   setInterval(() => { if (stopAt !== null && now() >= stopAt) { p.pauseVideo(); stopAt = null; } }, 200);
   const draw = () => {
     const bad = cur.start !== null && cur.end !== null && cur.end <= cur.start;
@@ -858,6 +867,15 @@ async function openSource(box, src, at) {
       ${bad ? '<div class="err">the end has to come after the start</div>' : ''}
       <textarea class="momentNote" rows="2" placeholder="what happens here, like: foot sweep off the underhook">${esc(cur.note)}</textarea>
       <input class="momentTags" autocomplete="off" placeholder="tags, like: standing, foot sweep" value="${esc(cur.tags || '')}">
+      <details class="moreTags"${cur.from_pos || cur.moves.length || cur.reaction || cur.to_pos || cur.result ? ' open' : ''}>
+        <summary>Positions, moves and result</summary>
+        <label>Starts in <select class="fromPos">${posOpts(cur.from_pos)}</select></label>
+        <label>Moves <input class="movesIn" autocomplete="off" placeholder="like: juji gatame, kimura" value="${esc(cur.moves.map(m => m.said || m.name).join(', '))}"></label>
+        <label>They react with <input class="reactionIn" autocomplete="off" placeholder="like: whizzer" value="${esc(cur.reaction ? cur.reaction.said || cur.reaction.name : '')}"></label>
+        <label>Ends in <select class="toPos">${posOpts(cur.to_pos)}</select></label>
+        <div class="resultPick">${[['', 'Not sure'], ['attempt', 'Attempt'], ['finish', 'Finish']].map(([v, t]) =>
+          `<button class="chip${cur.result === v ? ' on' : ''}" data-r="${v}">${t}</button>`).join('')}</div>
+      </details>
       <div class="actions"><button class="preview"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>Preview</button>
         <button class="primary saveMoment"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>${cur.id ? 'Save changes' : 'Save moment'}</button>
         ${cur.id || cur.start !== null ? '<button class="link cancel">Cancel</button>' : ''}</div>`;
@@ -873,26 +891,38 @@ async function openSource(box, src, at) {
     note.oninput = () => cur.note = note.value;
     const tags = mark.querySelector('.momentTags');
     tags.oninput = () => cur.tags = tags.value;
+    mark.querySelector('.fromPos').onchange = e => cur.from_pos = e.target.value;
+    mark.querySelector('.toPos').onchange = e => cur.to_pos = e.target.value;
+    mark.querySelector('.movesIn').oninput = e => cur.moves = e.target.value.split(',').map(x => x.trim()).filter(Boolean).map(x => ({said: x}));
+    mark.querySelector('.reactionIn').oninput = e => cur.reaction = e.target.value.trim() ? {said: e.target.value.trim()} : null;
+    mark.querySelectorAll('.resultPick .chip').forEach(b => b.onclick = () => {
+      cur.result = b.dataset.r;
+      mark.querySelectorAll('.resultPick .chip').forEach(x => x.classList.toggle('on', x === b));
+    });
     mark.querySelector('.preview').onclick = () => { p.seekTo(cur.start, true); p.playVideo(); stopAt = cur.end; };
-    mark.querySelector('.cancel')?.addEventListener('click', () => { cur = {start: null, end: null, note: '', tags: '', id: null}; draw(); });
+    mark.querySelector('.cancel')?.addEventListener('click', () => { cur = blank(); draw(); });
     mark.querySelector('.saveMoment').onclick = async () => {
       try {
-        const body = {start: cur.start, end: cur.end, note: cur.note, tags: cur.tags || ''};
+        const body = {start: cur.start, end: cur.end, note: cur.note, tags: cur.tags || '', from_pos: cur.from_pos || '',
+          to_pos: cur.to_pos || '', result: cur.result || '', moves: cur.moves.map(m => m.said || m.name),
+          reaction: cur.reaction ? cur.reaction.said || cur.reaction.name : ''};
         await (cur.id ? post('/api/moments/' + cur.id, body) : post(`/api/sources/${src.id}/moments`, body));
-        cur = {start: null, end: null, note: '', tags: '', id: null};
+        cur = blank();
         draw(); drawList();
       } catch (x) { mark.append(div('err', x.message)); }
     };
   };
+  const posOpts = v => ['<option value="">not sure</option>', ...positions.map(p => `<option${p === v ? ' selected' : ''}>${esc(p)}</option>`)].join('');
   const drawList = async () => {
     const full = await (await api('/api/sources/' + src.id)).json();
+    if (!positions.length && full.positions) { positions = full.positions; draw(); }
     list.innerHTML = '';
     if (!full.moments.length) { list.append(div('note', 'No moments yet. Play it, then mark where something happens.')); return; }
     list.append(div('note', full.moments.length + (full.moments.length === 1 ? ' moment' : ' moments')));
     for (const m of full.moments) {
       const row = div('momentRow');
       row.innerHTML = `<button class="link go">${tenths(m.start)} to ${tenths(m.end)}</button>
-        <span class="momentText">${esc(m.note || 'no note')}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
+        <span class="momentText">${esc(m.note || (detailLine(m) ? '' : 'no note'))}${detailLine(m) ? `<span class="detailLine">${esc(detailLine(m))}</span>` : ''}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
         <button class="link edit">Edit</button><button class="link del">Delete</button>`;
       row.querySelector('.go').onclick = () => { p.seekTo(m.start, true); p.playVideo(); stopAt = m.end; };
       row.querySelector('.edit').onclick = () => { cur = {...m}; p.seekTo(m.start, true); draw(); mark.scrollIntoView({block: 'center'}); };
