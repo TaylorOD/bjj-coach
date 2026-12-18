@@ -2,6 +2,8 @@
 
 The model first turns the topic into a few searches that cover it from basics to details,
 then picks and orders clips from what those searches found, with a line on why each one is there.
+Then a few live examples from real matches, and a drill to practice it. Clips it didnt pick are kept
+as spares, so one bad step can be swapped without making the whole plan again.
 """
 import json
 
@@ -19,7 +21,18 @@ add something different, and skip clips that repeat each other or are intro and 
 For each pick give a short title for what it teaches and one short sentence on why it's in the plan.
 Write the sentence like a coach, and dont start it with "This clip".
 The transcripts are speech to text, so names and terms can be misspelled. Use the right spelling.
-Answer with JSON only: {"title": "...", "steps": [{"clip": 3, "title": "...", "why": "..."}, ...]}"""
+Then give one partner drill to practice it: where it starts, what each partner does, how many reps and how hard
+the partner resists. Two or three sentences, built from what the clips teach.
+Answer with JSON only: {"title": "...", "steps": [{"clip": 3, "title": "...", "why": "..."}, ...], "drill": "..."}"""
+
+EXAMPLES = 3  # live examples in a plan
+SPARES = 8  # kept back of each kind for swaps
+
+
+def example_step(hit):
+    note = hit.get("text") or ""
+    return {**hit, "title": hit.get("video") or "In competition",
+            "why": note[:200] + ("..." if len(note) > 200 else "")}
 
 
 def ask_json(coach, system, user):
@@ -64,4 +77,13 @@ def make_plan(coach, topic, only="", source=""):
     if not steps:
         yield {"error": "the coach couldnt put a plan together, try wording it differently"}
         return
-    yield {"plan": {"title": str(plan.get("title") or q.get("title") or topic)[:120], "topic": topic, "steps": steps}}
+    spares = {"lesson": [{**h, "title": "", "why": ""} for i, h in enumerate(pool) if i not in used][:SPARES], "example": []}
+
+    evidence = getattr(coach, "evidence", None)
+    if evidence:
+        yield {"status": "finding live examples"}
+        found = evidence.matches(topic, source=source, limit=EXAMPLES + SPARES)
+        steps += [example_step(h) for h in found[:EXAMPLES]]
+        spares["example"] = [example_step(h) for h in found[EXAMPLES:]]
+    yield {"plan": {"title": str(plan.get("title") or q.get("title") or topic)[:120], "topic": topic, "steps": steps,
+                    "drill": str(plan.get("drill") or "")[:800], "spares": spares}}

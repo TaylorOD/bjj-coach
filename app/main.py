@@ -596,6 +596,7 @@ def new_plan(body: PlanIn):
             for e in make_plan(coach, body.topic.strip(), body.only.strip(), body.source):
                 if "plan" in e:
                     e["plan"]["id"] = state["store"].add_plan(e["plan"])
+                    e["plan"] = plan_out(dict(e["plan"]))  # the page only needs how many spares there are
                 yield json.dumps(e) + "\n"
         except Exception as e:
             yield json.dumps({"error": f"the coach couldnt make a plan ({type(e).__name__}: {str(e)[:200]})"}) + "\n"
@@ -615,14 +616,50 @@ def plan(plan_id: int):
         p = state["store"].plan(plan_id)
     except KeyError:
         raise HTTPException(404, "no plan with that id")
-    # steps carry their video and time, so they still play the right spot after a rebuild
+    return plan_out(p)
+
+
+def plan_out(p):
+    # steps carry their video and time, so they still play the right spot after a rebuild.
+    # live examples come from the match library, which has its own ids
     steps = []
     for st in p["steps"]:
+        if st.get("example"):
+            steps.append(st)
+            continue
         hit = refind(st["id"], st.get("rel"), st.get("start"))
         if hit:
             steps.append({**st, **{k: hit[k] for k in ("id", "video_id", "start", "end", "text", "type", "youtube")
                                    if k in hit}})
-    return {**p, "steps": steps}
+    spares = p.pop("spares", {}) or {}
+    return {**p, "steps": steps, "spares": {k: len(v) for k, v in spares.items()}}
+
+
+@app.post("/api/plans/{plan_id}/steps/{step}/swap", dependencies=[Depends(logged_in)])
+def swap_step(plan_id: int, step: int):
+    """Swaps one step for a spare of the same kind, a lesson for a lesson and a match for a match.
+    The rest of the plan stays as it is."""
+    try:
+        p = state["store"].plan(plan_id)
+    except KeyError:
+        raise HTTPException(404, "no plan with that id")
+    if not 0 <= step < len(p["steps"]):
+        raise HTTPException(404, "no step with that number")
+    kind = "example" if p["steps"][step].get("example") else "lesson"
+    spares = p["spares"].get(kind, [])
+    taken = {st["id"] for st in p["steps"]}
+    while spares and spares[0]["id"] in taken:
+        spares.pop(0)
+    if not spares:
+        raise HTTPException(409, "no more " + ("live examples" if kind == "example" else "clips") + " to swap in")
+    new = spares.pop(0)
+    if kind == "lesson" and not new.get("title"):
+        tag = state["tags"].get([new["id"]]).get(new["id"]) if isinstance(new["id"], int) else None
+        new["title"] = tag[2] if tag and tag[2] else new["course"].split(" / ")[-1]
+        new["why"] = "Swapped in from the same searches."
+    p["steps"][step] = new
+    state["store"].update_plan(plan_id, p["steps"], p["spares"])
+    return plan_out(p)
 
 
 @app.post("/api/plans/{plan_id}/delete", dependencies=[Depends(logged_in)])
