@@ -12,7 +12,7 @@ h1 { font-size:17px; margin:0; font-weight:600 }
 #info { color:var(--soft); font-size:13px; flex:1 }
 input, textarea { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 #only { width:200px; font-size:14px }
-#source { font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
+#source, #shows { font:inherit; font-size:14px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink) }
 button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer }
 button.primary { background:var(--accent); border-color:var(--accent); color:#fff }
 button:disabled { opacity:.5; cursor:default }
@@ -186,7 +186,7 @@ header h1 { flex:1; text-align:center; font-size:17px }
 .item.quiet { color:var(--soft); margin-top:auto }
 .drawerLabel { color:var(--soft); font-size:12px; padding:18px 10px 6px }
 #drawer .filters { display:flex; flex-direction:column; gap:8px; padding:0 4px }
-#drawer #only, #drawer #source { width:100%; font-size:16px }
+#drawer #only, #drawer #source, #drawer #shows { width:100%; font-size:16px }
 .home .hello { margin:36px auto 18px; text-align:center }
 .hello b { display:block; font-size:24px; line-height:1.25; margin-bottom:6px; font-weight:650 }
 .hello span { font-size:15px }

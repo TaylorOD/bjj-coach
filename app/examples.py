@@ -62,7 +62,7 @@ class Examples:
     def count(self):
         return self.db.execute("select count(*) from ex").fetchone()[0] if self.db else 0
 
-    def find(self, q, n=6, playable_first=True):
+    def find(self, q, n=6, playable_first=True, kind=""):
         """Examples for a question. Every name of the moves in it counts, and the move names have to match,
         so a question about the kimura doesnt come back with any old moment that says "arm"."""
         if not self.db:
@@ -78,9 +78,11 @@ class Examples:
             match = fallback = " OR ".join(words)
         if not match:
             return []
-        sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? "
-               "order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
-              "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ? order by bm25(ex_fts) limit ?"
+        # kind picks matches ("sequence") or breakdowns ("resource") only
+        only = " and ex.kind = '" + kind + "'" if kind in ("sequence", "resource") else ""
+        sql = ("select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only +
+               " order by (ex.youtube = '') , bm25(ex_fts, 4, 3, 3, 3, 1) limit ?") if playable_first else \
+              "select ex.* from ex_fts join ex on ex.rowid = ex_fts.rowid where ex_fts match ?" + only + " order by bm25(ex_fts) limit ?"
         rows, cols = [], []
         for m in (match, fallback):
             try:

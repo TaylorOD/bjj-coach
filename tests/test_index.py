@@ -37,3 +37,22 @@ def test_describe(index):
 
 def test_courses(index):
     assert index.courses("craig") == {"Craig Jones / Just Stand Up": 1}
+
+
+def test_where_it_lives_and_what_it_shows_filter_apart(index):
+    index.videos = {**index.videos, 6: ("YouTube/FloGrappling/PJ Barch vs Kade Ruotolo [3gotA-Y0gXQ]",
+                                        "https://www.youtube.com/watch?v=3gotA-Y0gXQ", "00:12:54", "")}
+    assert index.from_source("") is None
+    assert index.from_source("mine") == {1, 2, 3, 4}
+    assert index.from_source("youtube") == {5, 6}
+    assert index.from_source("match") == {6}
+    assert index.from_source("lesson") == {1, 2, 3, 4, 5}
+    assert index.from_source("youtube+lesson") == {5}
+    assert index.from_source("mine+match") == set()
+    assert index.describe(1, 6, 0, 5, "x")["shows"] == "match"
+
+
+def test_source_filter_values(client):
+    assert client.get("/api/search", params={"q": "turtle", "source": "youtube+match"}).status_code == 200
+    assert client.get("/api/search", params={"q": "turtle", "source": "nas"}).status_code == 422
+    assert client.get("/api/examples", params={"q": "kimura", "source": "mine"}).json() == []

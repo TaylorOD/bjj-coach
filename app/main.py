@@ -18,7 +18,7 @@ from . import config
 from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .terms import terms
-from .index import Index
+from .index import SOURCE, split_source, Index
 from .browse import Tags, added, browse, whats_new
 from .examples import Examples
 from .evidence import Evidence
@@ -113,7 +113,7 @@ def info():
 
 @app.get("/api/search", dependencies=[Depends(logged_in)])
 def search(q: str = Query(..., min_length=1, max_length=300), only: str = Query("", max_length=100),
-           source: str = Query("", pattern="^(|mine|youtube)$"),
+           source: str = Query("", pattern=SOURCE),
            n: int = Query(30, ge=1, le=60)):
     return index().search(q, only, n, source)
 
@@ -200,7 +200,7 @@ async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
 
 @app.get("/api/browse", dependencies=[Depends(logged_in)])
 def browse_clips(position: str = Query("", max_length=40), kind: str = Query("", max_length=40),
-                 only: str = Query("", max_length=100), source: str = Query("", pattern="^(|mine|youtube)$")):
+                 only: str = Query("", max_length=100), source: str = Query("", pattern=SOURCE)):
     """Shelves of the best clips by position, or one list when a position or kind is picked."""
     return browse(state["tags"], index(), position, kind, only, source=source)
 
@@ -220,9 +220,14 @@ def daily_clip():
 
 
 @app.get("/api/examples", dependencies=[Depends(logged_in)])
-def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6, ge=1, le=20)):
-    """Times the move in the question happened in a real match, plus short breakdowns of it."""
-    return state["examples"].find(q, n)
+def examples(q: str = Query(..., min_length=1, max_length=300), n: int = Query(6, ge=1, le=20),
+             source: str = Query("", pattern=SOURCE)):
+    """Times the move in the question happened in a real match, plus short breakdowns of it.
+    None of these are in my library, so asking for only mine gets none."""
+    where, what = split_source(source)
+    if where == "mine":
+        return []
+    return state["examples"].find(q, n, kind={"match": "sequence", "lesson": "resource"}.get(what, ""))
 
 
 @app.get("/api/matches/{match_id}", dependencies=[Depends(logged_in)])
@@ -272,7 +277,7 @@ def people():
 @app.get("/api/compare", dependencies=[Depends(logged_in)])
 def compare(topic: str = Query(..., min_length=1, max_length=300),
             a: str = Query(..., min_length=1, max_length=100), b: str = Query(..., min_length=1, max_length=100),
-            source: str = Query("", pattern="^(|mine|youtube)$")):
+            source: str = Query("", pattern=SOURCE)):
     """The best clips on one topic from each of two instructors, to watch side by side."""
     return {name: index().search(topic, name, n=6, source=source) for name in (a, b)}
 
@@ -449,7 +454,7 @@ class Chat(BaseModel):
     q: str = Field(min_length=1, max_length=1000)
     history: list[Message] = Field(default=[], max_length=40)
     only: str = Field(default="", max_length=100)
-    source: str = Field(default="", pattern="^(|mine|youtube)$")
+    source: str = Field(default="", pattern=SOURCE)
 
 
 @app.post("/api/chat", dependencies=[Depends(logged_in)])
@@ -471,7 +476,7 @@ def chat(body: Chat):
 class PlanIn(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
     only: str = Field(default="", max_length=100)
-    source: str = Field(default="", pattern="^(|mine|youtube)$")
+    source: str = Field(default="", pattern=SOURCE)
 
 
 @app.post("/api/plans", dependencies=[Depends(logged_in)])
