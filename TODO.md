@@ -16,7 +16,7 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 
 ## Tags
 9. The spot check of 500 clips found about 3 in 10 with a wrong position, kind or title, over half the titles longer than 6 words, and 91% scored 4 or 5. Fix the prompt first: guard retention goes to the bottom player's guard, other is a last resort, ignore the course name, a hard 6 word limit and example clips for each score. Then try it on the same 500 before retagging all 45k
-10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. Apply it to the live tags with the app stopped, or skip it if we retag
+10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. It and the report are in bjj-transcripts/tagcheck. Apply it to the live tags with the app stopped, or skip it if we retag
 
 ## Features
 Each one can be its own PR.
