@@ -52,12 +52,28 @@ def test_topic_continues_across_batches():
     assert [r[:2] for r in results] == [(0, 80), (80, 110)]
 
 
-def test_only_owned_transcripts(tmp_path):
+def test_only_transcripts_under_the_folder(tmp_path):
     root = tmp_path / "transcripts"
-    (root / "YouTube").mkdir(parents=True)
-    for p in [root / "YouTube" / "public.txt", tmp_path / "outside.txt"]:
-        with pytest.raises(ValueError):
-            build(None, root, transcript(p), lambda _: pytest.fail("Unexpected model call"))
+    root.mkdir()
+    with pytest.raises(ValueError):
+        build(None, root, transcript(tmp_path / "outside.txt"), lambda _: pytest.fail("Unexpected model call"))
+
+
+def test_youtube_gets_chapters_too(tmp_path):
+    db = sqlite3.connect(":memory:")
+    root = tmp_path / "transcripts"
+    (root / "YouTube" / "Lachlan").mkdir(parents=True)
+    assert build(db, root, transcript(root / "YouTube" / "Lachlan" / "Heel hooks [abc].txt"), lambda _: [part(2, 3)]) == 1
+    assert db.execute("select video from lessons").fetchone() == ("YouTube/Lachlan/Heel hooks [abc]",)
+
+
+def test_captions_that_run_into_the_next_one(tmp_path):
+    db = sqlite3.connect(":memory:")
+    path = tmp_path / "captions.txt"
+    path.write_text("[00:00:04 to 00:00:18] Today S mount.\n[00:00:17 to 00:00:34] Get him on his side.\n"
+                    "[00:00:32 to 00:00:48] Fold the leg under.\n", encoding="utf8")
+    build(db, tmp_path, path, lambda _: [part(1, 1), part(2, 3)])
+    assert db.execute("select start, end from lessons order by start").fetchall() == [(4, 17), (17, 48)]
 
 
 def test_skips_course_overview_and_keeps_only_the_spoken_evidence(tmp_path):

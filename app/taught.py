@@ -98,6 +98,8 @@ class Taught:
 
         out, seen = [], set()
         for key, rel, start, end, title in sorted(rows, key=rank):
+            if rel.startswith("YouTube/"):
+                continue  # this list is my instructionals, YouTube chapters only feed the shelves
             # one chapter per video, so the list isnt five parts of the same volume
             if rel in seen:
                 continue

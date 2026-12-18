@@ -30,9 +30,9 @@ def inventory(root, db):
     done = set()
     if db.execute("select 1 from sqlite_master where name='speech'").fetchone():
         done = {r[0] for r in db.execute("select distinct video from speech")}
-    paths = sorted(p for p in root.rglob("*.txt")
-                   if p.relative_to(root).parts[0].casefold() != "youtube"
-                   and p.relative_to(root).with_suffix("").as_posix() not in done)
+    # my instructionals first, then public YouTube videos
+    paths = sorted((p for p in root.rglob("*.txt") if p.relative_to(root).with_suffix("").as_posix() not in done),
+                   key=lambda p: (p.relative_to(root).parts[0].casefold() == "youtube", p))
     return paths, len(done)
 
 

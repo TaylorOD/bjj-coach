@@ -24,7 +24,7 @@ def test_persistent_bad_ranges_stop():
         list(chapters([(0, 1, "a"), (1, 2, "b")], lambda _: [piece(0, 5)], 2))
 
 
-def test_resume_and_skip_public_videos(tmp_path):
+def test_resume_with_public_videos_last(tmp_path):
     db = sqlite3.connect(":memory:")
     root = tmp_path / "transcripts"
     (root / "YouTube").mkdir(parents=True)
@@ -33,9 +33,10 @@ def test_resume_and_skip_public_videos(tmp_path):
     lesson.write_text("[00:00:01 to 00:00:05] foot sweep\n")
     empty = root / "empty.txt"
     empty.touch()
-    assert inventory(root, db) == ([empty, lesson], 0)
+    public = root / "YouTube" / "public.txt"
+    assert inventory(root, db) == ([empty, lesson, public], 0)
     build(db, root, lesson, lambda _: [piece(1, 1)])
-    assert inventory(root, db) == ([empty], 1)
+    assert inventory(root, db) == ([empty, public], 1)
     assert process(db, root, empty, print) == ("empty", 0)
 
 
