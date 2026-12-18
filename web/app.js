@@ -792,6 +792,61 @@ function logButton(host, item, after) {
   return b;
 }
 
+// which techniques show up together in the match clips. counts by clip and by match, each one opens its clips.
+// the library is highlights, so no win rates
+async function showTogether(start) {
+  const bot = add(div('bot together'));
+  bot.append(div('sectionHead', 'Techniques together'));
+  const f = document.createElement('form');
+  f.className = 'togetherForm';
+  f.innerHTML = `<input name="move" placeholder="a technique, like: kimura" autocomplete="off"><button class="primary">Look</button>`;
+  const out = div('');
+  bot.append(f, out);
+  const look = async move => {
+    f.move.value = move;
+    out.innerHTML = '<div class="note">counting...</div>';
+    const r = await (await api('/api/together?' + new URLSearchParams({move}))).json();
+    out.innerHTML = '';
+    if (r.top) {
+      out.append(div('note', 'Pick one to see what shows up with it. These are the techniques in the most matches.'));
+      const chips = div('togetherTop');
+      for (const t of r.top) {
+        const b = Object.assign(document.createElement('button'), {className: 'chip', textContent: `${t.move} ${t.matches}`});
+        b.onclick = () => look(t.move);
+        chips.append(b);
+      }
+      out.append(chips);
+      return;
+    }
+    if (r.missing) { out.append(div('note', r.missing)); return; }
+    const head = div('togetherHead');
+    head.innerHTML = `<b>${esc(cap(r.move))}</b> <span class="note">in ${r.clips} clips from ${r.matches} matches</span>
+      ${r.also.length ? `<div class="note">Also tagged as ${esc(r.also.join(', '))}, so those are left out below</div>` : ''}
+      <div class="note">How often each one shows up with it. Same clip means both are in one clip. Same match means both happen somewhere in the match. These are highlights, so there are no win rates.</div>`;
+    out.append(head);
+    for (const w of r.with) {
+      const row = div('togetherRow');
+      row.innerHTML = `<button class="link name">${esc(w.move)}</button>
+        <button class="chip" data-by="clips"${w.clips ? '' : ' disabled'}>${w.clips} same clip</button>
+        <button class="chip" data-by="matches">${w.matches} same match</button>`;
+      row.querySelector('.name').onclick = () => look(w.move);
+      row.querySelectorAll('[data-by]').forEach(b => b.onclick = () => {
+        row.querySelectorAll('[data-by]').forEach(x => x.classList.toggle('on', x === b && !b.classList.contains('on')));
+        clipList(row, b.dataset.by, '/api/together/clips?' + new URLSearchParams({a: r.move, b: w.move, by: b.dataset.by}),
+          b.dataset.by === 'clips' ? `${r.move} and ${w.move} in one clip` : `matches with ${r.move} and ${w.move}`,
+          x => {
+            const shown = b.dataset.by === 'clips' ? x.items.length : new Set(x.items.map(i => i.match)).size;
+            return {items: x.items, about: x.total > shown ? `first ${shown} of ${x.total}` : ''};
+          });
+      });
+      out.append(row);
+    }
+  };
+  f.onsubmit = e => { e.preventDefault(); look(f.move.value.trim()).catch(fail); };
+  bot.scrollIntoView({block: 'start'});
+  await look(start || '');
+}
+
 // the weekly review at the top of the practice log, one week at a time
 async function drawReview(box, week) {
   const r = await (await api('/api/review?week=' + week)).json();
@@ -1365,6 +1420,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'peopleBtn') showPeople().catch(fail);
   if (e.target.id === 'fixBtn') showFixes().catch(fail);
   if (e.target.id === 'logBtn') showLog().catch(fail);
+  if (e.target.id === 'togetherBtn') showTogether().catch(fail);
   if (e.target.id === 'linkBtn') showLinks().catch(err => add(div('err', 'that didnt work: ' + err.message)));
   if (e.target.id === 'compareBtn') showCompare().catch(err => add(div('err', 'that didnt work: ' + err.message)));
 });
