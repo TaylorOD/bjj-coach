@@ -103,3 +103,30 @@ def test_flags_moves_the_library_never_names(index):
     out = Coach(index, None, "m").run_tool("search_clips", {"query": "Mussolini lock"}, clips)
     assert "ever says 'mussolini'" in out and "[1]" in out
     assert "ever says" not in Coach(index, None, "m").run_tool("search_clips", {"query": "kimura"}, [])
+
+
+def test_pairing_searches_before_answer(tmp_path, index):
+    from test_evidence import library, QUESTION
+    model = FakeModel([[chunk("Lesson [1]. Two exchanges [3][4].")]])
+    coach = Coach(index, model, "m", evidence=library(tmp_path, index))
+    events = list(coach.answer(QUESTION))
+    assert [e["tool"] for e in events if "tool" in e] == ["search_clips", "search_matches"]
+    hits = events[3]["clips"]
+    assert len(hits) == 4 and hits[0]["lesson"] and hits[2]["example"]
+    assert "Get a body lock" in model.sent[0]["messages"][3]["content"]
+    assert "[3] In competition" in model.sent[0]["messages"][-1]["content"]
+    assert "No more context" in coach.run_tool("read_more", {"clip": 3}, hits)
+    assert "excludes" in coach.run_tool("search_matches", {"query": "body lock"}, [], "mine")
+
+
+def test_match_tool_keeps_numbers(tmp_path, index):
+    from test_evidence import library
+    model = FakeModel([[chunk(calls=[call(0, "search_matches", {"query": "body lock pass"})])],
+                       [chunk("One attempt [1].")]])
+    coach = Coach(index, model, "m", evidence=library(tmp_path, index))
+    events = list(coach.answer("Show me Gordon doing this"))
+    assert events[0]["args"]["athlete"] == "Gordon Ryan"
+    hits = events[1]["clips"]
+    assert len(hits) == 2
+    assert coach.run_tool("search_matches", events[0]["args"], hits).startswith("[1]")
+    assert len(hits) == 2
