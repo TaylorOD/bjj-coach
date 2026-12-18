@@ -103,3 +103,47 @@ class Moments:
     @staticmethod
     def new_id():
         return "m" + secrets.token_hex(5)
+
+    COLS = ("id", "source", "start", "end", "note", "tags", "made_at", "updated_at")
+
+    @staticmethod
+    def check(start, end):
+        if start < 0 or end <= start:
+            raise ValueError("the end has to come after the start")
+        if end - start > 3600:
+            raise ValueError("a moment can be an hour long at most")
+
+    def add(self, source, start, end, note="", tags=""):
+        """A new moment in a video. A second one in the same video is its own moment."""
+        self.source(source)
+        self.check(start, end)
+        mid, now = self.new_id(), time.time()
+        with self.lock, self.db:
+            self.db.execute("insert into moments values (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (mid, source, start, end, note.strip(), tags.strip(), now, now))
+        return self.moment(mid)
+
+    def moment(self, mid):
+        with self.lock:
+            row = self.db.execute("select * from moments where id=?", (mid,)).fetchone()
+        if not row:
+            raise KeyError(mid)
+        return dict(zip(self.COLS, row))
+
+    def update(self, mid, **changes):
+        m = self.moment(mid)
+        m.update({k: v for k, v in changes.items() if v is not None})
+        self.check(m["start"], m["end"])
+        with self.lock, self.db:
+            self.db.execute("update moments set start=?, end=?, note=?, tags=?, updated_at=? where id=?",
+                            (m["start"], m["end"], m["note"].strip(), m["tags"].strip(), time.time(), mid))
+        return self.moment(mid)
+
+    def delete(self, mid):
+        with self.lock, self.db:
+            self.db.execute("delete from moments where id=?", (mid,))
+
+    def in_source(self, source):
+        with self.lock:
+            rows = self.db.execute("select * from moments where source=? order by start", (source,)).fetchall()
+        return [dict(zip(self.COLS, r)) for r in rows]

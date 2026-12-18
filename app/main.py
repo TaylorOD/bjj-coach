@@ -312,10 +312,51 @@ def sources():
 
 @app.get("/api/sources/{source_id}", dependencies=[Depends(logged_in)])
 def source(source_id: int):
+    """One of my videos with its moments, in order."""
     try:
-        return state["moments"].source(source_id)
+        return {**state["moments"].source(source_id), "moments": state["moments"].in_source(source_id)}
     except KeyError:
         raise HTTPException(404, "no video with that id")
+
+
+class MomentIn(BaseModel):
+    start: float = Field(ge=0, le=36000)
+    end: float = Field(ge=0, le=36000)
+    note: str = Field(default="", max_length=2000)
+    tags: str = Field(default="", max_length=500)
+
+
+class MomentEdit(BaseModel):
+    start: float | None = Field(default=None, ge=0, le=36000)
+    end: float | None = Field(default=None, ge=0, le=36000)
+    note: str | None = Field(default=None, max_length=2000)
+    tags: str | None = Field(default=None, max_length=500)
+
+
+@app.post("/api/sources/{source_id}/moments", dependencies=[Depends(logged_in)])
+def add_moment(source_id: int, body: MomentIn):
+    try:
+        return state["moments"].add(source_id, body.start, body.end, body.note, body.tags)
+    except KeyError:
+        raise HTTPException(404, "no video with that id")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/moments/{moment_id}", dependencies=[Depends(logged_in)])
+def edit_moment(moment_id: str, body: MomentEdit):
+    try:
+        return state["moments"].update(moment_id, **body.model_dump())
+    except KeyError:
+        raise HTTPException(404, "no moment with that id")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/moments/{moment_id}/delete", dependencies=[Depends(logged_in)])
+def delete_moment(moment_id: str):
+    state["moments"].delete(moment_id)
+    return {"ok": True}
 
 
 class Message(BaseModel):

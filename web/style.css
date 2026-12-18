@@ -258,8 +258,19 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .source { margin:12px 0 18px }
 .sourceHead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:8px }
 .sourceHead .open { color:var(--soft); font-size:13px; white-space:nowrap }
-.sourceMedia iframe { width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000; display:block }
+.sourceMedia iframe, .sourceMedia > div { width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000; display:block }
 .sourceList .note { margin:14px 0 6px }
 .sourceRow { display:flex; gap:12px; align-items:center; padding:8px; border-radius:12px; cursor:pointer }
 .sourceRow:hover { background:var(--card) }
 .sourceRow .thumb { width:112px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; flex:none }
+.marker { margin:12px 0 6px; display:grid; gap:8px }
+.markRow { display:flex; align-items:center; gap:8px }
+.markRow .markStart, .markRow .markEnd { min-width:104px }
+.markTime { font-variant-numeric:tabular-nums; min-width:64px; color:var(--soft) }
+.nudge { padding:6px 10px; font-size:13px }
+.momentNote { width:100%; box-sizing:border-box; font-size:16px; resize:vertical }
+.marker .actions { display:flex; gap:8px; align-items:center }
+.momentList { margin-top:8px }
+.momentRow { display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line); flex-wrap:wrap }
+.momentRow .go { font-variant-numeric:tabular-nums; white-space:nowrap }
+.momentText { flex:1; min-width:140px }

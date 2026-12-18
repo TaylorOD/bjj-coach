@@ -46,3 +46,36 @@ def test_pasting_the_same_video_twice_finds_one_source(client, monkeypatch):
 def test_bad_link_says_so(client):
     r = client.post("/api/sources", json={"url": "https://vimeo.com/1"})
     assert r.status_code == 400 and "YouTube" in r.json()["detail"]
+
+
+def source_id(client, monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "youtube_title", lambda vid: "")
+    return client.post("/api/sources", json={"url": ID}).json()["id"]
+
+
+def test_two_moments_in_one_video_both_stay(client, monkeypatch):
+    sid = source_id(client, monkeypatch)
+    a = client.post(f"/api/sources/{sid}/moments", json={"start": 379, "end": 384, "note": "foot sweep"}).json()
+    b = client.post(f"/api/sources/{sid}/moments", json={"start": 120, "end": 130}).json()
+    assert a["id"] != b["id"]
+    got = client.get(f"/api/sources/{sid}").json()["moments"]
+    assert [m["start"] for m in got] == [120, 379]
+    assert client.get("/api/sources").json()[0]["moments"] == 2
+
+
+def test_backwards_range_is_refused(client, monkeypatch):
+    sid = source_id(client, monkeypatch)
+    r = client.post(f"/api/sources/{sid}/moments", json={"start": 50, "end": 40})
+    assert r.status_code == 400 and "after the start" in r.json()["detail"]
+    m = client.post(f"/api/sources/{sid}/moments", json={"start": 50, "end": 60}).json()
+    assert client.post(f"/api/moments/{m['id']}", json={"end": 45}).status_code == 400
+
+
+def test_edit_and_delete_a_moment(client, monkeypatch):
+    sid = source_id(client, monkeypatch)
+    m = client.post(f"/api/sources/{sid}/moments", json={"start": 10, "end": 20}).json()
+    e = client.post(f"/api/moments/{m['id']}", json={"start": 12, "note": "watch the hips"}).json()
+    assert (e["start"], e["end"], e["note"]) == (12, 20, "watch the hips")
+    client.post(f"/api/moments/{m['id']}/delete")
+    assert client.get(f"/api/sources/{sid}").json()["moments"] == []
