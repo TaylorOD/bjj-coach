@@ -9,7 +9,7 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 4. New copies of the 3 damaged videos in needs-new-copy.md
 
 ## Public videos
-5. Keep the YouTube caption pull going until YouTube stops blocking it (only 22 videos so far)
+5. Keep the YouTube caption pull going. About 55 so far and YouTube makes it wait an hour at a time. Every paid instructional already has a Whisper transcript, this is only for public YouTube videos
 6. Add the YouTube videos from OutlierDB's breakdowns to the front of the caption queue
 7. After a good batch comes in, rebuild the index, copy it to the NAS and tag the new clips
 8. B Team is on the channel list but near the end, so check it actually gets pulled
@@ -19,34 +19,11 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 10. A fix file is ready with 1,813 changes, 385 from the sample and 1,428 move names like juji gatame to armbar. It and the report are in bjj-transcripts/tagcheck. Apply it to the live tags with the app stopped, or skip it if we retag
 
 ## Features
-Each one can be its own PR.
-
-### Handle more sources
-21. Preview a local JSON import. Count new, updated, duplicate, missing links and empty clip lists before writing anything. Keep the original export out of git
-22. Import by source ID. Running the same file twice gives the same counts. Keep my edits, flag changed source notes for review and let me undo just that import
-23. Links to outside players and course pages. Show the provider and the time to look for, and an outside link when it needs a subscription. Never send a NAS path or login token to a provider
-24. A fix list for broken links, missing times and videos that went away. Fixing a link once fixes all its clips. Keep my notes when a video disappears
-25. Tags for starting position, action, reaction and ending position. Allow more than one technique. Tell an attempt from a finish. Keep the original text next to the normal names
-
-### Connect lessons to matches
-26. Show in competition on a lesson and Teach me this on a match clip, matched on move and position. Say so when only one side exists
-27. The coach cites lessons and competition examples apart, and brings up match examples in answers itself. Ask for five and get only the different ones it found. Keep the not in the library check
-28. Use Compare for a lesson next to a match. Replay either without losing the other. On a phone stack the players and pause the first when the second starts
-29. Show the exchange around a move. Step back to the setup and forward to the reaction. Keep other matches from the same event out of it
-30. A study plan with a lesson, live examples and a drill. Swap a bad example without redoing the whole plan
-
-### Organize practice
-31. Folders in Saved. One clip can be in many folders. Removing a folder keeps the clips and notes
-32. Reorder clips, add my own and play a folder as a playlist. Pick up at the last clip on another device
-33. Voice notes with editable text. Typed notes still work. Ask before sending private audio anywhere
-34. A practice log. Mark watched, tried in training or revisit. Write down what failed and link it to a clip
-35. Use the practice log in Today's clip. Bring back moves I struggled with, let me snooze one and dont repeat yesterday's clip
-36. A weekly review of what I studied, tried and still need to work on. Streaks and points are optional
-
 ### Later if useful
 37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it
-38. Show which techniques show up together and link every count to its clips. Count matches apart from clips. No win rates when the library is only highlights
 39. School accounts, weekly classes and shared curriculums only if the coach grows past just me. Test that students cant open my notes or private videos
+
+37 needs ten exchanges marked by hand before anything gets built, so it starts with you marking moments on a few silent clips. 39 waits until someone besides you uses it.
 
 ### First release check
 Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
@@ -55,6 +32,15 @@ Take a silent five second clip and one private lesson. Find both by technique, p
 40. Shut off the local test server on the PC when we're done testing
 
 ## Done
+* Import a local OutlierDB JSON with a preview first, keyed on its ids, with review and undo per import
+* Watch on links for paid and outside videos that name the provider and the time, and a Fix list for dead links and lost saved clips
+* Richer tags on your own moments: start and end position, moves, the reaction, attempt or finish
+* In competition on lessons and Teach me this on match clips, side by side with its own replay, and stepping through an exchange on the match page. The other session already made the coach cite lessons and matches apart, so 27 was done there
+* Study plans with live examples, a drill and Swap on each step
+* Folders in Saved, folders as playlists that pick up where you left off on any device, and your own moments in folders
+* Voice notes on saved clips and moments. Write it out asks every time before audio leaves the NAS
+* A practice log, Today's clip bringing back what you struggled with, a snooze and no repeats, and a weekly review
+* Techniques together: what shows up with a move, by clip and by match, every count opens its clips, no win rates
 * Paste any YouTube link and mark moments in it with notes and tags. Moments and saved clips keep working after an index rebuild. Your moments show up in search by any name of the move
 * Replay, loop, slow motion and lead in on the player, tested on mp4, mkv and YouTube
 * Match details (athletes, event, date, gi, result), a match page with every clip in order, athlete and event pages, a lesson or competition filter apart from where the video lives, and Similar on every card
