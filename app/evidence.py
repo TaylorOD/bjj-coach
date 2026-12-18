@@ -2,14 +2,26 @@
 import re
 import sqlite3
 from contextlib import closing
+from functools import lru_cache
+from itertools import chain
 from pathlib import Path
 
 from .index import split_source
 from .terms import norm, terms
 
 
+@lru_cache(maxsize=1)
+def compact_names():
+    return {phrase.replace(" ", ""): phrase for phrase in terms().by_phrase if " " in phrase}
+
+
+def query_text(query):
+    # Match imported spellings like kneecut when checking who performed the move too.
+    return " ".join(compact_names().get(w, w) for w in norm(terms().fix(query)).split())
+
+
 def names(query):
-    fixed = terms().fix(query)
+    fixed = query_text(query)
     return sorted({norm(t) for t in (terms().names(fixed) or [fixed])} - {""})
 
 
@@ -44,6 +56,65 @@ def actor_clause(title, note, athlete, moves):
     return False
 
 
+def move_groups(query):
+    """Each requested move must match. Alternate names of the same move count together."""
+    groups = []
+    for name in terms().find(query_text(query)):
+        aliases = {norm(alias) for alias in terms().moves[name]}
+        for group in groups:
+            if group & aliases:
+                group.update(aliases)
+                break
+        else:
+            groups.append(aliases)
+    return groups
+
+
+def shared_lessons(db, path, query):
+    """Prefer chapters whose speech supports the same tags used on competition clips."""
+    if not path.is_file():
+        return
+    db.execute("attach database ? as shared", (path.resolve().as_uri() + "?mode=ro",))
+    if not db.execute("select 1 from shared.sqlite_master where name='links'").fetchone():
+        return
+    fixed = terms().fix(query)
+    compact = norm(fixed).replace(" ", "")
+    # An exact compound such as knee shield pass is more specific than its position.
+    if db.execute("select 1 from shared.links where tag=? limit 1", (compact,)).fetchone():
+        groups = [{compact}]
+    else:
+        groups = [{alias.replace(" ", "") for alias in group} for group in move_groups(fixed)]
+    if not groups:
+        return
+    ranked = {}
+    for group in groups:
+        best = {}
+        for tag in group:
+            for key, score, phrase in db.execute("select id,score,phrase from shared.links where tag=?", (tag,)):
+                best[key] = max(best.get(key, ()), (score, tag, phrase))
+        if not ranked:
+            ranked = {key: [item] for key, item in best.items()}
+        else:
+            ranked = {key: items + [best[key]] for key, items in ranked.items() if key in best}
+        if not ranked:
+            return
+    # Fetch chapters in one scan. Draft ids are stable across rebuilds, FTS rowids are not.
+    info = {r[0]: r for r in db.execute("select id,video,start,end,title from lessons") if r[0] in ranked}
+    for key in sorted(info, key=lambda k: (-sum(item[0] for item in ranked[k]), k)):
+        row = db.execute("select transcript from speech where id=?", (key,)).fetchone()
+        if not row:
+            continue
+        speech = row[0]
+        offsets = [speech.lower().find(item[2]) for item in ranked[key]]
+        if min(offsets) < 0:
+            continue
+        # Include the actual evidence even when it was late in a long chapter.
+        start = max(0, min(offsets) - 350)
+        excerpt = speech[start:start + 1600]
+        if all(item[2] in excerpt.lower() for item in ranked[key]):
+            yield (*info[key], excerpt, [item[1] for item in ranked[key]])
+
+
 class Evidence:
     def __init__(self, data, index, examples):
         self.path = Path(data) / "lessons.sqlite"
@@ -62,17 +133,26 @@ class Evidence:
         with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             if not db.execute("select 1 from sqlite_master where name='speech'").fetchone():
                 return []  # older drafts have no supporting transcript
+            groups = move_groups(query) or [moves]
+            wanted = " AND ".join(phrases(sorted(group)) for group in groups)
             rows = db.execute("select l.id,l.video,start,end,title,transcript from lessons l "
                               "join speech s on l.id=s.id and l.video=s.video "
-                              "where lessons match ? order by rank", ("{title description tags} : " + phrases(moves),))
-            for key, rel, start, end, title, speech in rows:
+                              "where lessons match ? order by rank", ("{title description tags} : (" + wanted + ")",))
+            shared = shared_lessons(db, self.path.with_name("lesson-tags.sqlite"), query)
+            seen = set()
+            for key, rel, start, end, title, speech, tags in chain(shared, ((*r, []) for r in rows)):
+                if key in seen:
+                    continue
                 vid = self.ids.get(rel)
                 if vid is None or (allowed is not None and vid not in allowed):
                     continue
-                if not any(f" {move} " in f" {norm(speech)} " for move in moves):
-                    continue
+                if not tags:
+                    spoken = f" {norm(speech)} "
+                    if not all(any(f" {move} " in spoken for move in group) for group in groups):
+                        continue
                 hit = self.index.describe("lesson:" + key, vid, start, end, speech[:1600])
-                hit.update(lesson=True, chapter=title)
+                seen.add(key)
+                hit.update(lesson=True, chapter=title, shared_tags=tags)
                 out.append(hit)
                 if len(out) == limit:
                     break
@@ -83,8 +163,12 @@ class Evidence:
         db = self.examples.db
         if split_source(source)[0] == "mine" or split_source(source)[1] == "lesson" or db is None or not moves:
             return []
-        compact = [m.replace(" ", "") for m in moves]
-        expr = "description : " + phrases(moves) + " OR tags : " + phrases(compact)
+        groups = move_groups(query) or [moves]
+        filters = []
+        for group in groups:
+            compact = [m.replace(" ", "") for m in sorted(group)]
+            filters.append("(description : " + phrases(sorted(group)) + " OR tags : " + phrases(compact) + ")")
+        expr = " AND ".join(filters)
         if athlete:
             if not norm(athlete):
                 return []
