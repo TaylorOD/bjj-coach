@@ -172,7 +172,8 @@ footer { border-top:1px solid var(--line); padding:10px 0 14px; padding-bottom:m
 /* chat app layout: a slim top bar with a side menu, messages without boxes, one rounded box to type in */
 header { border-bottom:0; padding:6px 0; padding-top:max(6px, env(safe-area-inset-top)) }
 header .wrap { gap:4px; flex-wrap:nowrap }
-header h1 { flex:1; text-align:center; font-size:17px }
+header h1 { flex:1; text-align:center; font-size:17px; display:flex; align-items:center; justify-content:center; gap:8px }
+header .logo { width:26px; height:26px; flex:none }
 .icon { width:40px; height:40px; padding:0; border:0; background:none; border-radius:10px; display:grid; place-items:center; color:var(--ink) }
 .icon:hover { background:var(--card) }
 #menuBtn { position:relative }
