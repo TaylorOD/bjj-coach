@@ -79,3 +79,18 @@ def test_edit_and_delete_a_moment(client, monkeypatch):
     assert (e["start"], e["end"], e["note"]) == (12, 20, "watch the hips")
     client.post(f"/api/moments/{m['id']}/delete")
     assert client.get(f"/api/sources/{sid}").json()["moments"] == []
+
+
+def test_search_my_notes_and_tags_by_any_name(client, monkeypatch):
+    sid = source_id(client, monkeypatch)
+    add = lambda **b: client.post(f"/api/sources/{sid}/moments", json={"start": 1, "end": 2, **b}).json()
+    a = add(note="keylock off the failed armbar", tags="side control")
+    b = add(note="body lock pass", tags="passing")
+    add(note="nothing to see")
+    find = lambda q: [m["id"] for m in client.get("/api/moments", params={"q": q}).json()]
+    assert find("americana") == [a["id"]]
+    assert find("juji gatame") == [a["id"]]
+    assert find("passing the guard") == [b["id"]]
+    assert find("berimbolo") == []
+    hit = client.get("/api/moments", params={"q": "body lock"}).json()[0]
+    assert hit["key"] == ID and hit["kind"] == "youtube"

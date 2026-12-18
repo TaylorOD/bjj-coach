@@ -214,6 +214,28 @@ async function examples(bot, q) {
   bot.append(box);
 }
 
+// my own marked moments that match, found by their notes and tags
+async function myMoments(bot, q, before) {
+  let list = [];
+  try { list = await (await api('/api/moments?' + new URLSearchParams({q}))).json(); } catch { return; }
+  if (!list.length) return;
+  const box = div('examples mine');
+  box.append(div('exHead', 'Your moments'));
+  for (const m of list) {
+    const hit = {youtube: m.key, start: m.start, end: m.end, course: 'Your moments', video: m.title || 'YouTube video', text: m.note};
+    const d = div('hit ex');
+    d.innerHTML = `<div class="body"><div class="top"><span class="exKind">${esc(m.title || 'YouTube video')}</span>
+      <span class="time">${stamp(Math.floor(m.start))} to ${stamp(Math.ceil(m.end))}</span></div>
+      ${m.note ? `<div class="text">${esc(m.note)}</div>` : ''}
+      ${m.tags ? `<div class="exTags">${esc(m.tags)}</div>` : ''}
+      <div class="actions"><button class="play">Play</button></div></div>`;
+    d.prepend(thumbImg(hit));
+    d.querySelector('.play').onclick = () => play(hit);
+    box.append(d);
+  }
+  before ? bot.insertBefore(box, before) : bot.append(box);
+}
+
 // the Save button and note box on a clip card
 function saveControls(card, hit) {
   const btn = card.querySelector('.save'), note = card.querySelector('.noteIn');
@@ -494,7 +516,7 @@ async function openSource(box, src, at) {
     playerVars: {start: Math.floor(at || 0), playsinline: 1, rel: 0}});
   const now = () => p.getCurrentTime?.() || 0;
   // the moment being made or changed
-  let cur = {start: null, end: null, note: '', id: null}, stopAt = null;
+  let cur = {start: null, end: null, note: '', tags: '', id: null}, stopAt = null;
   setInterval(() => { if (stopAt !== null && now() >= stopAt) { p.pauseVideo(); stopAt = null; } }, 200);
   const draw = () => {
     const bad = cur.start !== null && cur.end !== null && cur.end <= cur.start;
@@ -506,6 +528,7 @@ async function openSource(box, src, at) {
         <button class="nudge" data-k="end" data-d="-1">-1s</button><button class="nudge" data-k="end" data-d="1">+1s</button></div>
       ${bad ? '<div class="err">the end has to come after the start</div>' : ''}
       <textarea class="momentNote" rows="2" placeholder="what happens here, like: foot sweep off the underhook">${esc(cur.note)}</textarea>
+      <input class="momentTags" autocomplete="off" placeholder="tags, like: standing, foot sweep" value="${esc(cur.tags || '')}">
       <div class="actions"><button class="preview"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>Preview</button>
         <button class="primary saveMoment"${cur.start === null || cur.end === null || bad ? ' disabled' : ''}>${cur.id ? 'Save changes' : 'Save moment'}</button>
         ${cur.id || cur.start !== null ? '<button class="link cancel">Cancel</button>' : ''}</div>`;
@@ -519,13 +542,15 @@ async function openSource(box, src, at) {
     });
     const note = mark.querySelector('.momentNote');
     note.oninput = () => cur.note = note.value;
+    const tags = mark.querySelector('.momentTags');
+    tags.oninput = () => cur.tags = tags.value;
     mark.querySelector('.preview').onclick = () => { p.seekTo(cur.start, true); p.playVideo(); stopAt = cur.end; };
-    mark.querySelector('.cancel')?.addEventListener('click', () => { cur = {start: null, end: null, note: '', id: null}; draw(); });
+    mark.querySelector('.cancel')?.addEventListener('click', () => { cur = {start: null, end: null, note: '', tags: '', id: null}; draw(); });
     mark.querySelector('.saveMoment').onclick = async () => {
       try {
-        const body = {start: cur.start, end: cur.end, note: cur.note};
+        const body = {start: cur.start, end: cur.end, note: cur.note, tags: cur.tags || ''};
         await (cur.id ? post('/api/moments/' + cur.id, body) : post(`/api/sources/${src.id}/moments`, body));
-        cur = {start: null, end: null, note: '', id: null};
+        cur = {start: null, end: null, note: '', tags: '', id: null};
         draw(); drawList();
       } catch (x) { mark.append(div('err', x.message)); }
     };
@@ -538,7 +563,7 @@ async function openSource(box, src, at) {
     for (const m of full.moments) {
       const row = div('momentRow');
       row.innerHTML = `<button class="link go">${tenths(m.start)} to ${tenths(m.end)}</button>
-        <span class="momentText">${esc(m.note || 'no note')}</span>
+        <span class="momentText">${esc(m.note || 'no note')}${m.tags ? `<span class="exTags">${esc(m.tags)}</span>` : ''}</span>
         <button class="link edit">Edit</button><button class="link del">Delete</button>`;
       row.querySelector('.go').onclick = () => { p.seekTo(m.start, true); p.playVideo(); stopAt = m.end; };
       row.querySelector('.edit').onclick = () => { cur = {...m}; p.seekTo(m.start, true); draw(); mark.scrollIntoView({block: 'center'}); };
@@ -609,7 +634,9 @@ async function search(q) {
   const [hits, words] = await Promise.all([
     api('/api/search?' + new URLSearchParams({q, only: $('#only').value.trim(), source: $('#source').value})).then(r => r.json()),
     markWords(q)]);
-  bot.append(div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`), clipCards(hits, words, false));
+  const count = div('note', `${hits.length} spots in ${Math.round(performance.now() - t0)} ms`);
+  bot.append(count, clipCards(hits, words, false));
+  await myMoments(bot, q, count);
   await examples(bot, q);
 }
 
@@ -676,6 +703,7 @@ async function ask(q) {
   });
   if (!hits.length) return;
   const words = await markWords(q + ' ' + [...steps.children].map(d => d.textContent).join(' '));
+  await myMoments(bot, q);
   const clips = clipsSection(bot, hits, words);
   examples(bot, q);
   box.onclick = e => {

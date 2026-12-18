@@ -274,3 +274,6 @@ footer { border-top:0; padding:6px 0 12px; padding-bottom:max(12px, env(safe-are
 .momentRow { display:flex; gap:10px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line); flex-wrap:wrap }
 .momentRow .go { font-variant-numeric:tabular-nums; white-space:nowrap }
 .momentText { flex:1; min-width:140px }
+.momentTags { width:100%; box-sizing:border-box; font-size:16px }
+.momentText .exTags { display:block; margin-top:2px }
+.examples.mine { margin:4px 0 14px }

@@ -360,6 +360,12 @@ def add_moment(source_id: int, body: MomentIn):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/moments", dependencies=[Depends(logged_in)])
+def find_moments(q: str = Query(..., min_length=1, max_length=300)):
+    """My own moments that match a search, by their notes and tags."""
+    return state["moments"].search(q)
+
+
 @app.post("/api/moments/{moment_id}", dependencies=[Depends(logged_in)])
 def edit_moment(moment_id: str, body: MomentEdit):
     try:
