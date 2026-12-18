@@ -16,7 +16,7 @@ def daily(tags, store, index, today=None):
     by_clip = {r[0]: r for r in rows}
     # only what was saved before today counts, so saving today's clip doesnt swap it for another
     midnight = datetime.datetime.combine(day, datetime.time()).timestamp()
-    saved = {cid for cid, _, at in store.saved() if at < midnight}
+    saved = {cid for cid, _, at, *_ in store.saved() if at < midnight}
 
     # saved clips can be any window, and only every other one is tagged, so look at the one before too
     working_on = {}

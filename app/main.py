@@ -253,21 +253,38 @@ class Save(BaseModel):
 def saved():
     """Saved clips, newest first, each with its note."""
     out = []
-    for clip, note, at in state["store"].saved():
-        try:
-            out.append({**index().clip(clip), "note": note, "saved_at": at})
-        except KeyError:  # the index was rebuilt and that clip is gone
+    for clip, note, at, rel, start in state["store"].saved():
+        hit = refind(clip, rel, start)
+        if not hit:
             continue
+        if hit["id"] != clip or rel is None:
+            state["store"].moved(clip, hit["id"], hit["rel"], hit["start"])
+        out.append({**hit, "note": note, "saved_at": at})
     return out
+
+
+def refind(clip, rel, start):
+    """A clip by its window id, or by its video and time if the index was rebuilt and the ids moved."""
+    try:
+        hit = index().clip(clip)
+        if rel is None or (hit["rel"] == rel and abs(hit["start"] - start) < 1):
+            return hit
+    except KeyError:
+        if rel is None:
+            return None
+    try:
+        return index().locate(rel, start)
+    except KeyError:
+        return None
 
 
 @app.post("/api/saved", dependencies=[Depends(logged_in)])
 def save(body: Save):
     try:
-        index().clip(body.clip_id)
+        hit = index().clip(body.clip_id)
     except KeyError:
         raise HTTPException(404, "no clip with that id")
-    state["store"].save(body.clip_id, body.note.strip())
+    state["store"].save(body.clip_id, body.note.strip(), hit["rel"], hit["start"])
     return {"ok": True}
 
 
@@ -419,9 +436,17 @@ def plans():
 @app.get("/api/plans/{plan_id}", dependencies=[Depends(logged_in)])
 def plan(plan_id: int):
     try:
-        return state["store"].plan(plan_id)
+        p = state["store"].plan(plan_id)
     except KeyError:
         raise HTTPException(404, "no plan with that id")
+    # steps carry their video and time, so they still play the right spot after a rebuild
+    steps = []
+    for st in p["steps"]:
+        hit = refind(st["id"], st.get("rel"), st.get("start"))
+        if hit:
+            steps.append({**st, **{k: hit[k] for k in ("id", "video_id", "start", "end", "text", "type", "youtube")
+                                   if k in hit}})
+    return {**p, "steps": steps}
 
 
 @app.post("/api/plans/{plan_id}/delete", dependencies=[Depends(logged_in)])

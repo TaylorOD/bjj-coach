@@ -177,10 +177,10 @@ class Index:
         parts = rel.split("/")
         yt = YOUTUBE.match(source or "")
         if yt:
-            return {"id": cid, "video_id": vid, "course": " / ".join(parts[:-1]), "video": YT_ID.sub("", parts[-1]),
+            return {"id": cid, "video_id": vid, "rel": rel, "course": " / ".join(parts[:-1]), "video": YT_ID.sub("", parts[-1]),
                     "type": "youtube", "youtube": yt.group(1), "start": start, "end": end,
                     "length": length, "text": text, "damaged": False}
-        return {"id": cid, "video_id": vid, "course": " / ".join(parts[:-1]) or parts[0],
+        return {"id": cid, "video_id": vid, "rel": rel, "course": " / ".join(parts[:-1]) or parts[0],
                 "video": VIDEO_EXT.sub("", parts[-1]), "type": Path(parts[-1]).suffix.lower().lstrip("."),
                 "start": start, "end": end,
                 "length": length, "text": text, "damaged": bool(damaged)}
@@ -191,6 +191,21 @@ class Index:
         if not row:
             raise KeyError(cid)
         return self.describe(cid, *row)
+
+    def locate(self, rel, start):
+        """The window that starts closest to `start` in the video at `rel`. Window ids change when the index is
+        rebuilt, but the video's path and the time dont, so this finds a saved clip again."""
+        if not hasattr(self, "_by_rel"):
+            self._by_rel = {r[0]: vid for vid, r in self.videos.items()}
+        vid = self._by_rel.get(rel)
+        if vid is None:
+            raise KeyError(rel)
+        with self.lock:
+            row = self.db.execute("select id, video, start, end, text from chunks where video=? "
+                                  "order by abs(start - ?) limit 1", (vid, start)).fetchone()
+        if not row:
+            raise KeyError(rel)
+        return self.describe(*row)
 
     def clip_video(self, cid):
         """Which video a window is from, without a trip to the database."""

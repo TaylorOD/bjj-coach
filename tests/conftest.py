@@ -50,6 +50,14 @@ class FakeIndex(Index):
             raise KeyError(cid)
         return self.describe(cid, *self.CLIPS[cid])
 
+    def locate(self, rel, start):
+        vids = [v for v, r in VIDEOS.items() if r[0] == rel]
+        rows = [(c, r) for c, r in self.CLIPS.items() if vids and r[0] == vids[0]]
+        if not rows:
+            raise KeyError(rel)
+        c, r = min(rows, key=lambda x: abs(x[1][1] - start))
+        return self.describe(c, *r)
+
     def clip_video(self, cid):
         return self.CLIPS[cid][0] if cid in self.CLIPS else -1
 
