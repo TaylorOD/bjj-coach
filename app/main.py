@@ -22,7 +22,8 @@ from .agent import Coach
 from .auth import Limiter, Tokens, check_password
 from .terms import terms
 from .index import SOURCE, split_source, Index
-from .browse import Tags, added, browse, whats_new
+from .browse import added, browse, whats_new
+from .chapters import Tags
 from .examples import Examples
 from .evidence import Evidence
 from .daily import SNOOZE_DAYS, daily
@@ -50,7 +51,7 @@ async def lifespan(app):
     state.setdefault("store", Store(config.STATE_DIR))
     state.setdefault("moments", Moments(state["store"].db, state["store"].lock))
     state.setdefault("voice", Voice(state["store"].db, config.STATE_DIR, state["store"].lock))
-    state.setdefault("tags", Tags(config.STATE_DIR))
+    state.setdefault("tags", Tags(config.DATA_DIR, index))
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
     state.setdefault("examples", Examples(config.DATA_DIR))

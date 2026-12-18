@@ -6,7 +6,7 @@ handing back something close.
 from functools import lru_cache
 
 from .like import WINDOW, moves
-from .tag import KINDS, POSITIONS
+from .chapters import KINDS, POSITIONS
 from .terms import norm, terms
 
 WHERE = [p for p in POSITIONS if p != "other"]

@@ -1,48 +1,14 @@
-"""Shelves of clips for the home page, from the tags app.tag made."""
+"""Shelves of clips for the home page, from the chapter tags in app.chapters."""
 import datetime
 import random
-import sqlite3
 from pathlib import Path
 
-from .tag import KINDS, POSITIONS
+from .chapters import KINDS, POSITIONS
 
 SHELF = 12
 # kinds that make good shelves next to the positions, with the name to show
 KIND_SHELVES = {"takedown": "takedowns", "submission": "submissions", "sweep": "sweeps", "pass": "passes",
                 "escape": "escapes"}
-
-
-class Tags:
-    def __init__(self, state_dir):
-        self.path = Path(state_dir) / "tags.sqlite"
-
-    def rows(self, min_score=3):
-        """(clip, position, kind, title, score) for every tagged clip worth showing. Empty until tagging has run."""
-        if not self.path.is_file():
-            return []
-        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
-        try:
-            return db.execute("select clip, position, kind, title, score from tags where score >= ?",
-                              (min_score,)).fetchall()
-        except sqlite3.OperationalError:  # the tagger hasnt made the table yet
-            return []
-        finally:
-            db.close()
-
-    def get(self, clips):
-        """{clip: (position, kind, title, score)} for the clips given that have tags."""
-        clips = list(clips)
-        if not clips or not self.path.is_file():
-            return {}
-        db = sqlite3.connect(f"file:{self.path}?mode=ro", uri=True)
-        try:
-            rows = db.execute(f"select clip, position, kind, title, score from tags where clip in "
-                              f"({','.join('?' * len(clips))})", clips).fetchall()
-        except sqlite3.OperationalError:
-            return {}
-        finally:
-            db.close()
-        return {r[0]: r[1:] for r in rows}
 
 
 def pick(rows, index, n, per_course, seed):
