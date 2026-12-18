@@ -110,12 +110,14 @@ def chapters(lines, predict=local_model, retries=0):
 
 def build(db, root, path, predict=local_model, retries=0):
     rel = path.resolve().relative_to(root.resolve())
-    if rel.parts[0].casefold() == "youtube" or rel.suffix != ".txt":
-        raise ValueError("Choose an owned transcript under transcripts")
+    if rel.suffix != ".txt":
+        raise ValueError("Choose a transcript under transcripts")
     video = rel.with_suffix("").as_posix()
     _, lines = read_transcript(path)
     if not lines or any(start < 0 or end < start for start, end, _ in lines):
         raise ValueError("No usable transcript")
+    # YouTube captions run a second or two into the next one, so each ends where the next starts
+    lines = [(a, min(b, nxt[0]) if a < nxt[0] < b else b, t) for (a, b, t), nxt in zip(lines, lines[1:] + [(10**9,)])]
     rows = []
     evidence = []
     for start, end, title, description, tags in chapters(lines, predict, retries):
