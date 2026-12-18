@@ -101,7 +101,7 @@ def added(index, video_root, data_dir):
 def whats_new(tags, index, when, n=SHELF):
     """The best clip from each of the newest courses and YouTube videos."""
     best = {}
-    for cid, position, kind, title, score in tags.rows():
+    for cid, position, kind, title, score in tags.rows(min_score=4):
         try:
             rel = index.videos[index.clip_video(cid)][0]
         except KeyError:
@@ -109,10 +109,17 @@ def whats_new(tags, index, when, n=SHELF):
         group = rel if rel.startswith("YouTube/") else rel.rsplit("/", 1)[0]
         if group in when and (group not in best or score > best[group][4]):
             best[group] = (cid, position, kind, title, score)
-    out = []
-    for group in sorted(best, key=lambda g: -when[g])[:n]:
+    out, per = [], {}
+    for group in sorted(best, key=lambda g: -when[g]):
+        # two at most from one YouTube channel or instructor, so one big batch doesnt fill the row
+        source = group.rsplit("/", 1)[0] if group.startswith("YouTube/") else group.split("/")[0]
+        if per.get(source, 0) >= 2:
+            continue
+        per[source] = per.get(source, 0) + 1
         cid, position, kind, title, score = best[group]
         c = index.clip(cid)
         c.pop("text")
         out.append({**c, "title": title, "position": position, "kind": kind, "score": score})
+        if len(out) == n:
+            break
     return out
