@@ -1,4 +1,6 @@
 // BJJ Coach page. Works served by the API itself, or from another site with window.BJJ_API set.
+// 1 clip, 2 clips
+const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
 const API = window.BJJ_API || '';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -500,7 +502,7 @@ async function showSaved() {
     const box = div('plans');
     for (const p of plans) {
       const row = div('planRow');
-      row.innerHTML = `<span><b>${esc(p.title)}</b> <span class="note">${p.count} clips, ${new Date(p.made_at * 1000).toLocaleDateString()}</span></span>`;
+      row.innerHTML = `<span><b>${esc(p.title)}</b> <span class="note">${plural(p.count, 'clip')}, ${new Date(p.made_at * 1000).toLocaleDateString()}</span></span>`;
       const del = Object.assign(document.createElement('button'), {className: 'link', textContent: 'Delete'});
       del.onclick = async e => { e.stopPropagation(); await api('/api/plans/' + p.id + '/delete', {method: 'POST'}); row.remove(); };
       row.append(del);
@@ -522,7 +524,7 @@ function folderList(f, redraw) {
   const playFrom = i => { queue = {steps: f.items, i, folder: f.id}; playStep(i); };
   const head = div('planHead');
   const mins = Math.round(f.items.reduce((t, s) => t + s.end - s.start, 0) / 60);
-  head.innerHTML = `<div class="note">${f.items.length} clips, about ${Math.max(1, mins)} minutes</div>`;
+  head.innerHTML = `<div class="note">${plural(f.items.length, 'clip')}, about ${plural(Math.max(1, mins), 'minute')}</div>`;
   const go = Object.assign(document.createElement('button'), {className: 'primary',
     textContent: f.last && start > 0 ? `Pick up at ${start + 1}` : 'Play folder'});
   go.onclick = () => playFrom(start);
@@ -596,7 +598,7 @@ async function drawSaved(area, list, open = null) {
     if (f.items.length) area.append(folderList(f, () => drawSaved(area, list, open)));
     return;
   } else {
-    area.append(div('note', list.length ? `${list.length} saved clips, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
+    area.append(div('note', list.length ? `${plural(list.length, 'saved clip')}, newest first` : 'Nothing saved yet. Tap Save on any clip to keep it here.'));
   }
   if (!shown.length) return;
   const cards = clipCards(shown, [], false);
@@ -648,7 +650,7 @@ async function showHome() {
     back.onclick = () => { filter.position = filter.kind = ''; showHome(); };
     head.append(Object.assign(document.createElement('b'), {textContent: cap(filter.position || KIND_LABEL[filter.kind] || filter.kind)}), back);
     box.append(head, chips('position', r.counts.positions), chips('kind', r.counts.kinds),
-      div('note', `${r.clips.length} clips, best first`), clipCards(r.clips, [], false));
+      div('note', `${plural(r.clips.length, 'clip')}, best first`), clipCards(r.clips, [], false));
     return;
   }
   // a different order every visit, like flipping through channels
@@ -1276,7 +1278,7 @@ function matchRows(list, opponentOnly) {
     row.className = 'matchRow';
     const title = opponentOnly ? 'vs ' + (g.opponent || 'unknown') : g.title;
     row.innerHTML = `<span class="mrDate">${esc((g.date || '').slice(0, 7) || '--')}</span><span class="mrTitle">${esc(title)}</span>
-      <span class="mrMeta">${esc([opponentOnly ? g.event : '', g.gi, g.clips !== undefined ? g.clips + ' clips' : ''].filter(Boolean).join(', '))}</span>`;
+      <span class="mrMeta">${esc([opponentOnly ? g.event : '', g.gi, g.clips !== undefined ? plural(g.clips, 'clip') : ''].filter(Boolean).join(', '))}</span>`;
     row.onclick = () => showMatch(g.id).catch(fail);
     box.append(row);
   }
@@ -1537,7 +1539,7 @@ function renderPlan(box, plan, replace) {
   const d = div('plan');
   const mins = Math.round(plan.steps.reduce((t, s) => t + s.end - s.start, 0) / 60);
   const head = div('planHead');
-  head.innerHTML = `<div><b>${esc(plan.title)}</b><div class="note">${plan.steps.length} clips, about ${mins} minutes</div></div>`;
+  head.innerHTML = `<div><b>${esc(plan.title)}</b><div class="note">${plural(plan.steps.length, 'clip')}, about ${plural(mins, 'minute')}</div></div>`;
   const all = Object.assign(document.createElement('button'), {className: 'primary', textContent: 'Play all'});
   all.onclick = () => { queue = {steps: plan.steps, i: 0}; playStep(0); };
   head.append(all);
@@ -1610,7 +1612,7 @@ function clipsSection(bot, hits, words) {
   t.className = 'toggle';
   const cards = clipCards(hits, words, true);
   cards.hidden = true;
-  const label = () => t.textContent = (cards.hidden ? 'Show the ' : 'Hide the ') + hits.length + ' clips';
+  const label = () => t.textContent = (cards.hidden ? 'Show the ' : 'Hide the ') + plural(hits.length, 'clip');
   label();
   t.onclick = () => { cards.hidden = !cards.hidden; label(); };
   bot.append(t, cards);
