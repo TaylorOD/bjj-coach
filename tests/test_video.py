@@ -73,3 +73,31 @@ def test_thumbnail_when_ffmpeg_gets_nothing(client, library, state, monkeypatch)
 
 def test_thumbnail_needs_login(anon, library, state):
     assert anon.get("/api/thumb/2").status_code == 401
+
+
+def test_main_page_thumbnails_are_made_ahead(client, library, state, monkeypatch):
+    import asyncio
+    import subprocess
+
+    from app import main
+    calls = []
+
+    def fake_ffmpeg(cmd, **kw):
+        calls.append(cmd)
+        open(cmd[-1], "wb").write(b"\xff\xd8jpg")
+
+    async def stop(_):
+        raise asyncio.CancelledError
+    monkeypatch.setattr(subprocess, "run", fake_ffmpeg)
+    monkeypatch.setattr(shutil, "which", lambda _: "ffmpeg")
+    monkeypatch.setattr(main.asyncio, "sleep", stop)
+    (state / "thumbs" / "2_100.jpg").write_bytes(b"made yesterday")
+    monkeypatch.setattr(main, "home_clips", lambda day: [
+        {"video_id": 2, "start": 47}, {"video_id": 2, "start": 83}, {"video_id": 2, "start": 47},
+        {"video_id": 9, "start": 0, "youtube": "abc"}, {"video_id": 99, "start": 0}])
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(main.warm_thumbs())
+    # the same moment the page asks for, made once, and never for YouTube, a missing video or one thats there
+    assert [c[c.index("-ss") + 1] for c in calls] == ["60"]
+    assert client.get("/api/thumb/2", params={"at": 67}).content == b"\xff\xd8jpg"
+    assert "thumbnail=30" not in " ".join(calls[0])
