@@ -51,7 +51,7 @@ WHERE = {tag: pos for pos, tags in WHERE.items() for tag in tags.split()}
 TITLE_WHERE = [(re.compile(p, re.I), pos) for p, pos in [
     (r"north.?south", "north south"),
     (r"guard pass|passing|\bpass(es)?\b", "guard passing"),  # before the guards, so passing the half guard is passing
-    (r"foot ?sweep|\bde ashi|okuri ashi|\b[hb]arai\b", "standing"),  # foot sweeps say ashi but happen standing
+    (r"foot ?sweep|\bde ashi|okuri ashi|\bsasae|tsurikomi|\b[hb]arai\b", "standing"),  # foot sweeps say ashi but happen standing
     (r"closed guard|full guard", "closed guard"),
     (r"half guard|deep half|z guard|knee shield|lockdown", "half guard"),
     (r"single leg x|\bslx\b|(?<!de )(?<!okuri )\bashi\b(?! ?[hb]arai| ?guruma)|50.?50|saddle|honey ?hole|leg entangle|inside sankaku|heel hook|leg ?lock", "leg entanglement"),
