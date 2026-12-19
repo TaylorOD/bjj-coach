@@ -12,17 +12,14 @@ The big question: can I watch somebody teach a foot sweep, see it happen in comp
 5. Keep the YouTube caption pull going. It takes turns across channels and waits out YouTube's limits on its own. Check youtube-fetch.log now and then. Every paid instructional already has a Whisper transcript, this is only for public YouTube videos
 7. After a good batch comes in, rebuild the index, copy it to the NAS and tag the new clips
 
-## Tags
-
 ## Later if useful
 37. Suggest moments in silent footage. Start with ten exchanges marked by hand and measure missed moves, wrong suggestions and timing before scaling up. A person reviews an automatic label before the coach can cite it. This starts with you marking moments on a few silent clips
 
 
-## First release check
-Take a silent five second clip and one private lesson. Find both by technique, play the exact moment, save them together, rebuild the index, then reopen both on the phone. Do it again with a missing technique and a broken outside link. The coach should explain each gap without making up evidence.
-
 ## Done
 
+* First release check passed on the phone. A foot sweep lesson and a five second Gordon Ryan foot sweep in competition play at the right moment and sit in one folder. Saved clips survived the index rebuild. The coach says the Mussolini lock isnt in my library and only shows real breakdowns. No links of mine are dead yet, the Fix list check covers that when one is
+* Fixes from that check: match clips go in folders, foot sweeps and Sasae are standing not leg entanglement, 1 clip instead of 1 clips, and tapping BJJ Coach goes home
 * The old clip tagger is gone. Shelves, Today's clip, Similar, In competition and the weekly review use the chapter topic tags, which cover twice as many clips and need nothing run after a rebuild
 * Every chapter of my instructionals is tagged (43,522 from 1,349 videos). Together ranks direct tags first, then the title, then what the instructor says out loud, and the NAS has the fresh files
 * Techniques together shows the chapters of my instructionals that teach the move, next to what shows up with it in matches
