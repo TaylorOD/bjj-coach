@@ -1733,14 +1733,17 @@ $('#f').onsubmit = e => { e.preventDefault(); send({ask, search, plan: makePlan}
 $('#prevStep').onclick = () => queue && playStep(queue.i - 1);
 $('#nextStep').onclick = () => queue && playStep(queue.i + 1);
 $('#newChat2').onclick = () => $('#newChat').click();
-$('#newChat').onclick = () => {
+// the title goes back to the main page, the pencil does too and starts typing
+function goHome() {
   history = [];
   $('#inner').innerHTML = HOME;
   showHome().catch(() => {});
   showToday().catch(() => {});
   showNew().catch(() => {});
-  $('#q').focus();
-};
+  $('#log').scrollTop = 0;
+}
+$('#homeBtn').onclick = goHome;
+$('#newChat').onclick = () => { goHome(); $('#q').focus(); };
 
 $('#only').onchange = () => showHome().catch(() => {});
 // remember which videos to look in
