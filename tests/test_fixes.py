@@ -42,3 +42,21 @@ def test_fix_list_finds_gone_links_and_lost_saved_clips(client, monkeypatch, tmp
     lost = client.get("/api/fixes").json()["lost"]
     assert [(x["clip"], x["note"]) for x in lost] == [(7, "for tuesday")]
     assert "Vol 2" in lost[0]["video"]
+
+
+def test_fix_list_finds_videos_the_coach_cant_open(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "VIDEO_ROOT", tmp_path)
+    for rel in [v[0] for v in main.index().videos.values()]:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(b"x")
+    assert client.get("/api/fixes").json()["unreadable"] == []
+    locked = next(v[0] for v in main.index().videos.values())
+    monkeypatch.setattr(main, "readable", lambda path: path != tmp_path / locked)
+    got = client.get("/api/fixes").json()["unreadable"]
+    assert got == [{"course": locked.split("/")[0], "videos": 1, "examples": [locked.rsplit("/", 1)[1].rsplit(".", 1)[0]]}]
+
+
+def test_unmounted_library_isnt_unreadable(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "VIDEO_ROOT", tmp_path / "not mounted")
+    monkeypatch.setattr(main, "readable", lambda path: False)
+    assert client.get("/api/fixes").json()["unreadable"] == []
