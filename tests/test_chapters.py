@@ -19,6 +19,7 @@ def test_labels_from_topic_tags():
     assert label(["kimura"], 1, "Wrist Control")[0] == "other"
     # de ashi harai is a foot sweep from standing, not an ashi garami, and single leg x is still a leg entanglement
     assert label(["deashibarai"], 1, "Concept of De Ashi Harai")[0] == "standing"
+    assert label(["heelhook"], 1, "Concept of Sasae Tsurikomi Ashi")[0] == "standing"
     assert label(["heelhook"], 1, "Inside Ashi to Heel Hook")[0] == "leg entanglement"
     assert label(["sweep"], 1, "Single Leg X Sweep")[0] == "leg entanglement"
 
