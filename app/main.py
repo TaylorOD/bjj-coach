@@ -1,5 +1,6 @@
 """The BJJ Coach API and page."""
 import asyncio
+import datetime
 import json
 import time
 import urllib.error
@@ -52,8 +53,11 @@ async def lifespan(app):
     state.setdefault("moments", Moments(state["store"].db, state["store"].lock))
     state.setdefault("voice", Voice(state["store"].db, config.STATE_DIR, state["store"].lock))
     state.setdefault("tags", Tags(config.DATA_DIR, index))
+    warm = None
     if "index" not in state:  # tests put a fake one in first
         state["index"] = Index(config.DATA_DIR)
+        if shutil.which("ffmpeg"):
+            warm = asyncio.create_task(warm_thumbs())
     state.setdefault("examples", Examples(config.DATA_DIR))
     state.setdefault("together", Together(state["examples"]))
     if "coach" not in state:
@@ -62,6 +66,8 @@ async def lifespan(app):
         state["coach"] = Coach(state["index"], client, config.LLM_MODEL, config.LLM_EXTRA,
                                evidence=Evidence(config.DATA_DIR, state["index"], state["examples"]))
     yield
+    if warm:
+        warm.cancel()
 
 
 app = FastAPI(title="BJJ Coach", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -182,30 +188,82 @@ def video(video_id: int, start: float = Query(0, ge=0, le=36000)):
 THUMB_SLOTS = asyncio.Semaphore(3)
 
 
+def thumb_file(video_id: int, at: int):
+    at -= at % 10  # nearby clips share a picture
+    return at, config.STATE_DIR / "thumbs" / f"{video_id}_{at}.jpg"
+
+
+def make_thumb(path, at, out):
+    """One plain frame at that moment. A plain seek is a few times faster than picking the best of 30 frames,
+    and a video that wont seek gives up after 10 seconds instead of holding a slot."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise HTTPException(415, "thumbnails need ffmpeg")
+    tmp = out.with_suffix(".part.jpg")
+    cmd = [ffmpeg, "-v", "error", "-y", "-ss", str(at), "-i", str(path), "-frames:v", "1", "-an", "-sn",
+           "-vf", "scale=320:-2", "-q:v", "6", str(tmp)]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+    if not tmp.is_file() or tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        return False
+    tmp.replace(out)
+    return True
+
+
 @app.get("/api/thumb/{video_id}", dependencies=[Depends(logged_in)])
 async def thumb(video_id: int, at: int = Query(0, ge=0, le=36000)):
     """One frame of a video as a small jpg, made by ffmpeg the first time and kept after that."""
     path = video_path(video_id)
-    at -= at % 10  # nearby clips share a picture
-    out = config.STATE_DIR / "thumbs" / f"{video_id}_{at}.jpg"
+    at, out = thumb_file(video_id, at)
     if not out.is_file():
-        ffmpeg = shutil.which("ffmpeg")
-        if not ffmpeg:
-            raise HTTPException(415, "thumbnails need ffmpeg")
-        tmp = out.with_suffix(".part.jpg")
         async with THUMB_SLOTS:
-            cmd = [ffmpeg, "-v", "error", "-y", "-ss", str(at), "-i", str(path), "-frames:v", "1",
-                   "-vf", "thumbnail=30,scale=320:-2", "-q:v", "6", str(tmp)]
-            try:
-                await asyncio.to_thread(subprocess.run, cmd, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL, timeout=30)
-            except subprocess.TimeoutExpired:
-                pass
-        if not tmp.is_file() or tmp.stat().st_size == 0:
-            tmp.unlink(missing_ok=True)
-            raise HTTPException(404, "couldnt get a frame from that video")
-        tmp.replace(out)
+            if not out.is_file() and not await asyncio.to_thread(make_thumb, path, at, out):
+                raise HTTPException(404, "couldnt get a frame from that video")
     return FileResponse(out, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800"})
+
+
+def home_clips(day):
+    """The clips the main page shows on a day: the shelves change every day, What's new doesnt."""
+    shelves = browse(state["tags"], index(), today=day)["shelves"]
+    clips = [c for s in shelves for c in s["clips"]]
+    if "added" not in state:
+        state["added"] = added(index(), config.VIDEO_ROOT, config.DATA_DIR)
+    clips += whats_new(state["tags"], index(), state["added"])
+    return clips
+
+
+async def warm_thumbs():
+    """Makes the main page thumbnails ahead of time, today's and tomorrow's, one at a time so someone
+    actually using the coach always gets a slot. Each day's shelves are new clips, so without this
+    the first visit of the day waited on ffmpeg for every picture."""
+    done = set()
+    while True:
+        today = datetime.date.today()
+        for day in (today, today + datetime.timedelta(days=1)):
+            if day in done:
+                continue
+            try:
+                clips = await asyncio.to_thread(home_clips, day)
+            except Exception:
+                break  # the index is still loading, try again next round
+            for c in clips:
+                if c.get("youtube"):
+                    continue
+                at, out = thumb_file(c["video_id"], round(c["start"] + 20))  # same moment the page asks for
+                if out.is_file():
+                    continue
+                try:
+                    path = video_path(c["video_id"])
+                except HTTPException:
+                    continue
+                async with THUMB_SLOTS:
+                    await asyncio.to_thread(make_thumb, path, at, out)
+            done.add(day)
+        done = {d for d in done if d >= today}
+        await asyncio.sleep(600)
 
 
 @app.get("/api/browse", dependencies=[Depends(logged_in)])
