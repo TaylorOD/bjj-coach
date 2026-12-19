@@ -482,6 +482,32 @@ def youtube_check(vid):
         return ""
 
 
+def readable(path):
+    try:
+        with open(path, "rb"):
+            return True
+    except PermissionError:
+        return False
+    except OSError:
+        return True  # gone or flaky is a different problem, lost_saved covers the files that went away
+
+
+def unreadable_videos():
+    """Videos the coach can see but isnt allowed to open, by course. A course copied in by another app can
+    come without read access for the apps user, so it wont play and has no pictures."""
+    root = config.VIDEO_ROOT
+    if not (root.is_dir() and any(root.iterdir())):
+        return []
+    courses = {}
+    for rel, *_rest in index().videos.values():
+        path = root / rel
+        if rel.startswith("YouTube/") or not path.is_file() or readable(path):
+            continue
+        course = rel.split("/", 1)[0]
+        courses.setdefault(course, []).append(Path(rel).stem)
+    return [{"course": c, "videos": len(v), "examples": sorted(v)[:3]} for c, v in sorted(courses.items())]
+
+
 def lost_saved():
     """Saved clips we cant find anymore, with their notes, so nothing I wrote disappears quietly."""
     out = []
@@ -763,7 +789,7 @@ def unfile_item(folder_id: int, body: FolderItem):
 def fixes():
     srcs = state["moments"].sources()
     yt = [s for s in srcs if s["kind"] == "youtube"]
-    return {"gone": [s for s in yt if s["status"] == "gone"], "lost": lost_saved(),
+    return {"gone": [s for s in yt if s["status"] == "gone"], "lost": lost_saved(), "unreadable": unreadable_videos(),
             "links": len(yt), "unchecked": sum(1 for s in yt if not s["checked_at"]),
             "checked_at": max((s["checked_at"] for s in yt), default=0)}
 

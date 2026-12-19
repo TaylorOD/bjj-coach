@@ -1051,7 +1051,16 @@ function drawFixes(box, f) {
     head.append(b);
   }
   box.append(head);
-  if (!f.gone.length && !f.lost.length) { box.append(div('note fixEmpty', 'Nothing to fix.')); return; }
+  const locked = f.unreadable || [];
+  if (!f.gone.length && !f.lost.length && !locked.length) { box.append(div('note fixEmpty', 'Nothing to fix.')); return; }
+  if (locked.length) box.append(div('note sectionHead', 'Videos the coach cant open'));
+  for (const c of locked) {
+    const row = div('fixRow');
+    row.innerHTML = `<b>${esc(c.course)}</b>
+      <span class="note">${plural(c.videos, 'video')} wont play or show pictures, like ${esc(c.examples.join(', '))}.
+      Give the apps user read access to this folder on the NAS, the same as the other courses.</span>`;
+    box.append(row);
+  }
   if (f.gone.length) box.append(div('note sectionHead', 'Videos that went away'));
   for (const s of f.gone) {
     const row = div('fixRow');
